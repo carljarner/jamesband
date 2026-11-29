@@ -87,6 +87,7 @@ section {
   font-size: 0.95rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  white-space: nowrap;
   padding-bottom: 4px;
   border-bottom: 2px solid transparent;
   transition: color 0.2s ease, border-color 0.2s ease;
@@ -425,7 +426,9 @@ footer {
 footer a { color: var(--text-dim); }
 
 /* ---------- Mobile nav ---------- */
-@media (max-width: 780px) {
+/* Up to 1024px, so iPads in portrait (744 to 834px) and the 1024px ones in
+   landscape get the burger too: the full row of links doesn't fit there. */
+@media (max-width: 1024px) {
   .nav { justify-content: flex-end; }
 
   .nav__brand { display: none; }

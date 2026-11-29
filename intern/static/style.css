@@ -2793,6 +2793,10 @@ body.lead-viewer .tr-acc .eb-btn { width: 40px; padding: 0; font-size: 1.1rem; }
   grid-template-columns: 340px minmax(0, 1fr);
   height: 100vh;
   height: 100dvh;
+  /* Never pans sideways. clip (not just hidden) so scrollIntoView can't
+     shift it either. */
+  overflow: hidden;
+  overflow: clip;
 }
 .live__side {
   display: flex;
@@ -2866,13 +2870,23 @@ button.live__song.is-missing { color: var(--text-dim); }
   background: var(--bg);
   cursor: pointer;
   user-select: none;
+  /* Nothing on the stage scrolls the page sideways, and quick taps on the
+     corner arrows don't double-tap zoom (pinch-zoom still works). */
+  overflow: hidden;
+  touch-action: manipulation;
 }
 .live__sheet { height: 100%; display: flex; align-items: center; justify-content: center; }
 .live__sheet svg { display: block; height: 100%; width: auto; max-width: 100%; }
 /* A lyrics page, scaled from its A4 size to the stage (see gig_live.html). */
-.live__lyrics { flex: none; position: relative; }
+/* The box is the scaled page's size and clips to it, so lyrics columns that
+   spill past the page's right side can't show up as a second page. */
+.live__lyrics { flex: none; position: relative; overflow: hidden; }
 .live__lyrics .lyrics-sheet { position: absolute; top: 0; left: 0; max-width: none; padding: 30px 40px 40px; transform-origin: 0 0; box-shadow: none; }
-.live__sheet.is-scrolling { align-items: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+/* A long page as plain blocks, not a flex column: Safari (so every iPad)
+   doesn't balance columns inside a flex item, and spills the lyrics into
+   extra columns to the right instead of growing the page. */
+.live__lyrics .lyrics-sheet.is-long { display: block; }
+.live__sheet.is-scrolling { align-items: flex-start; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .live__placeholder {
   padding: 2rem 2.5rem;
   border-radius: var(--radius);

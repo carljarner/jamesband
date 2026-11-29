@@ -139,7 +139,6 @@
       box.style.width = `${w * scale}px`;
       box.style.height = `${sheet.offsetHeight * scale}px`;
       sheetBox.classList.toggle('is-scrolling', long);
-      sheetBox.scrollTop = 0;
     }
 
     function setMode(next, redraw = true) {
@@ -176,6 +175,9 @@
         svg.removeAttribute('width');
         svg.removeAttribute('height');
       }
+      // Every song starts at its top left, whatever the last one was scrolled to.
+      sheetBox.scrollTop = 0;
+      sheetBox.scrollLeft = 0;
       buttons.forEach((b, j) => b.classList.toggle('is-current', j === current));
       buttons[current].scrollIntoView({ block: 'nearest' });
       barTitle.textContent = song.key ? `${song.title} (${song.key})` : song.title;
