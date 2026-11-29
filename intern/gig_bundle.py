@@ -58,7 +58,7 @@ def _lyrics_finder():
 
 def gig_filename(gig: dict, what: str) -> str:
     name = " ".join(part for part in (gig.get("date"), gig.get("venue")) if part) or "Gig"
-    return f"{name} – {what}.pdf"
+    return f"{name}, {what}.pdf"
 
 
 def build_lyrics_bundle(gig_id: str) -> tuple[bytes, list[str]]:
@@ -190,7 +190,7 @@ def build_leadsheet_plan(
         if sheet_read:
             flats = chords.prefers_flats(sheet_read[0] + semitones, sheet_read[1]) if semitones else False
         who = SINGER_NAMES.get(singer, "")
-        label = f"{title} — {who} {chords.offset_label(offset, song_key)}".strip() if who else title
+        label = f"{title}, {who} {chords.offset_label(offset, song_key)}".strip() if who else title
         pages.append({
             "sheet": sheet, "semitones": semitones, "flats": flats, "label": label, "singer": who, "set": set_number,
         })

@@ -41,8 +41,10 @@ All other intern data is behind the login.
 
 ## Coolify (intern app)
 
-- Resource: **jamesband → production**, a Private Repository (with GitHub
-  App) on repo `jamesband`, branch `main`.
+- Resource: **jamesband → production**, a Private Repository (with Deploy
+  Key) on repo `jamesband`, branch `main`. The deploy key is added read-only
+  under the repo's Settings → Deploy keys, and a GitHub webhook (URL and
+  secret from the resource's Webhooks tab) makes pushes trigger deploys.
 - Build Pack: Dockerfile. Base Directory: `/intern`. Dockerfile Location:
   `/Dockerfile`. Ports Exposes: `10000`.
 - Watch Paths: `intern/*.py`, `intern/requirements.txt`, `intern/Dockerfile`,

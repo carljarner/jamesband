@@ -1620,7 +1620,7 @@
   const SONG_MINOR_KEYS = ['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm'];
   function prettyKey(key) { return String(key).replace(/^([A-G])#/, '$1♯').replace(/^([A-G])b/, '$1♭'); }
   function songKeyButton(get, onPick) {
-    const tile = k => ({ value: k, title: k ? prettyKey(k) : 'No key', text: k ? prettyKey(k) : '—', on: k === (get() || '') });
+    const tile = k => ({ value: k, title: k ? prettyKey(k) : 'No key', text: k ? prettyKey(k) : '-', on: k === (get() || '') });
     return menuButton(() => ({ label: get() ? prettyKey(get()) : 'No key', title: 'The song’s key (click to change)' }),
       btn => openTileMenu(btn, [
         { heading: 'Major' }, ...SONG_MAJOR_KEYS.map(tile),
@@ -4922,7 +4922,7 @@
     { keys: '?', label: 'Show/hide the shortcuts',
       match: e => !e.metaKey && !e.ctrlKey && e.key === '?', run: () => { staffEditorHelp.hidden = !staffEditorHelp.hidden; } },
     // Keys only.
-    { keys: 'A–G', label: 'Make the selected cell a note and move on (on a staff: at that pitch, nearest the note before)',
+    { keys: 'A-G', label: 'Make the selected cell a note and move on (on a staff: at that pitch, nearest the note before)',
       match: e => plain(e) && !e.shiftKey && /^[a-g]$/i.test(e.key), run: e => typeLetter(e.key.toUpperCase()) },
     { keys: '↑ ↓', label: 'Selected notes up/down a semitone', staffOnly: true,
       match: e => plain(e) && !e.shiftKey && upDown(e),
@@ -5286,7 +5286,7 @@
     const name = song ? song.title : (model.new_song || '');
 
     songButton.textContent = '';
-    songButton.appendChild(mk('span', 'song-pick__label' + (value ? '' : ' is-empty'), value ? name : '— not connected —'));
+    songButton.appendChild(mk('span', 'song-pick__label' + (value ? '' : ' is-empty'), value ? name : '(not connected)'));
     songButton.appendChild(mk('span', 'song-pick__caret', '▾'));
 
     songList.textContent = '';
@@ -5793,7 +5793,7 @@
     const withSetlist = Boolean(plan.sets && plan.sets.length);
     if (withSetlist) jpegs.push(await coverPageJpeg());
     const noteLines = plan.missing.map(t => `No lead sheet: ${t}`).concat(plan.notes);
-    if (noteLines.length) jpegs.push(await notePageJpeg('Lead sheets — please check', noteLines));
+    if (noteLines.length) jpegs.push(await notePageJpeg('Lead sheets to check', noteLines));
     if (withSetlist) {
       renderSetlistSvg(plan.sets, plan.subtitle || '');
       jpegs.push(await sheetJpegBytes());

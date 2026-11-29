@@ -165,10 +165,10 @@
       sheetBox.replaceChildren();
       sheetBox.classList.remove('is-scrolling');
       if (mode === 'lyrics') {
-        if (song.lyrics == null) sheetBox.appendChild(placeholder(`No lyrics — ${song.title}`));
+        if (song.lyrics == null) sheetBox.appendChild(placeholder(`No lyrics for ${song.title}`));
         else showLyrics(song);
       } else if (song.page === null) {
-        sheetBox.appendChild(placeholder(`No lead sheet — ${song.title}`));
+        sheetBox.appendChild(placeholder(`No lead sheet for ${song.title}`));
       } else {
         sheetBox.innerHTML = sheetMarkup(song.page);
         const svg = sheetBox.querySelector('svg');

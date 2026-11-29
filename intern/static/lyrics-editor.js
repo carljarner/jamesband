@@ -30,7 +30,7 @@
 
   const keySelect = Keys.makeKeySelect(doc.key || '');
   keySelect.classList.add('lyrics-key-select');
-  keySelect.options[0].textContent = '–';
+  keySelect.options[0].textContent = '-';
   document.getElementById('lyrics-key-slot').appendChild(keySelect);
 
   /* ---------- Colours ---------- */
@@ -489,7 +489,7 @@
       setStatus(dirty ? '' : 'Saved');
     } catch (err) {
       dirty = true;
-      setStatus(err.permanent ? err.message : 'Couldn’t save – trying again…', true);
+      setStatus(err.permanent ? err.message : 'Couldn’t save. Trying again…', true);
       if (!err.permanent) saveTimer = setTimeout(save, RETRY_DELAY);
     } finally {
       saving = false;
@@ -550,7 +550,7 @@
     const name = song ? song.title : (doc.new_song || '');
 
     songButton.textContent = '';
-    songButton.appendChild(mk('span', 'song-pick__label' + (value ? '' : ' is-empty'), value ? name : '— not connected —'));
+    songButton.appendChild(mk('span', 'song-pick__label' + (value ? '' : ' is-empty'), value ? name : '(not connected)'));
     songButton.appendChild(mk('span', 'song-pick__caret', '▾'));
 
     songList.textContent = '';

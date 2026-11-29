@@ -18,7 +18,7 @@
     </fieldset>
 
     <fieldset>
-      <legend>Media &mdash; {{ items|length }} uploaded</legend>
+      <legend>Media ({{ items|length }} uploaded)</legend>
       {% if items %}
       <div class="gallery-grid">
         {% for item in items %}
@@ -71,7 +71,7 @@
   <div class="modal-box modal-box--wide">
     <p>Choose a photo for this section</p>
     <div class="picker-grid" id="picker-grid"></div>
-    <p class="muted picker-empty" id="picker-empty" hidden>No photos uploaded yet &mdash; upload one first.</p>
+    <p class="muted picker-empty" id="picker-empty" hidden>No photos uploaded yet. Upload one first.</p>
     <div class="modal-actions">
       <button type="button" id="picker-cancel">Cancel</button>
     </div>
