@@ -4,10 +4,58 @@
 {% block content %}
 <div class="setlists-toolbar">
   <h1>Gigs</h1>
-  <a class="add-row-btn add-row-btn--inline" href="/gigs/new" title="New gig" aria-label="New gig">+</a>
+  <div class="setlists-toolbar__actions">
+    <button type="button" class="btn-small" id="subscribe-open">Subscribe</button>
+    <a class="add-row-btn add-row-btn--inline" href="/gigs/new" title="New gig" aria-label="New gig">+</a>
+  </div>
 </div>
 
 {% set card_href_base = "/gigs" %}
 {% set empty_message = "No gigs yet. Add one to start building gig history." %}
 {% include "_gig_cards.html" %}
+
+<div id="subscribe-modal" class="modal-overlay" hidden>
+  <div class="modal-box modal-box--wide modal-box--subscribe" role="dialog" aria-labelledby="subscribe-heading">
+    <p id="subscribe-heading" class="subscribe-heading">Subscribe to the gig calendar</p>
+    <p class="subscribe-hint">Add the gigs to your own calendar. It updates by itself when gigs are added or changed. Gigs from {{ calendar_start|dadate }} onward are included.</p>
+    <input type="text" id="subscribe-url" class="subscribe-url" value="{{ calendar_url }}" readonly aria-label="Calendar link" />
+    <p class="subscribe-hint muted">iPhone, iPad, Mac and Outlook: tap Open in Calendar. Google Calendar: copy the link, then in Google Calendar on the web choose Other calendars, From URL, and paste it.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn-small" id="subscribe-close">Close</button>
+      <button type="button" class="btn-small" id="subscribe-copy">Copy link</button>
+      <a class="button-link btn-small" href="{{ calendar_webcal_url }}">Open in Calendar</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const modal = document.getElementById('subscribe-modal');
+    const urlInput = document.getElementById('subscribe-url');
+    const copyBtn = document.getElementById('subscribe-copy');
+    const close = () => { modal.hidden = true; };
+
+    document.getElementById('subscribe-open').addEventListener('click', () => { modal.hidden = false; });
+    document.getElementById('subscribe-close').addEventListener('click', close);
+    modal.addEventListener('click', e => { if (e.target === modal) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) close(); });
+    urlInput.addEventListener('focus', () => urlInput.select());
+
+    let resetTimer = null;
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(urlInput.value);
+        copyBtn.textContent = 'Copied';
+      } catch (err) {
+        urlInput.focus();
+        urlInput.select();
+        copyBtn.textContent = 'Select and copy';
+      }
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => { copyBtn.textContent = 'Copy link'; }, 2000);
+    });
+  })();
+</script>
 {% endblock %}

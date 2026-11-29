@@ -19,6 +19,15 @@ in git:
   (picked on the intern **Gallery** page for Forside, Video, Koncept and
   Kontakt)
 
+The gig calendar is public too, but only at a secret link:
+`https://intern.jamesband.dk/public/calendar/<token>.ics`. The **Subscribe**
+button on the Gigs page shows the link. Calendar apps can't log in, so the
+token in the link stands in for the password. It is made the first time the
+Gigs page opens and kept in `/data/calendar/token.json`. Delete that file to
+get a new link (everyone subscribed to the old one stops getting updates).
+The feed only has gigs from 29 Nov 2026 onward (`CALENDAR_START` in
+`intern/gig_calendar.py`), and gigs stay in it after they've happened.
+
 All other intern data is behind the login.
 
 ## Deploys
@@ -70,7 +79,7 @@ All other intern data is behind the login.
 Everything the app saves is stored under `/srv/jamesband/data` (`/data` in
 the container): `repertoire/`, `songs/`, `setlists/`, `leadsheets/`,
 `lyrics/` (with `lyrics_import.json`, the Google Doc the Lyrics page imports
-from), `gallery/`, and `public/` for the files the public page loads.
+from), `gallery/`, `calendar/` (the gig calendar's secret token), and `public/` for the files the public page loads.
 `setlist/` holds the old Google Doc songbook, which the app no longer uses. The Docker image leaves out `intern/data/` (see `.dockerignore`), so a
 deploy never overwrites live data.
 

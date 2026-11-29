@@ -16,6 +16,7 @@ from starlette.middleware.sessions import SessionMiddleware
 import chords
 import gallery
 import gig_bundle
+import gig_calendar
 import leadsheets
 import leadsheets_remote
 import lyrics
@@ -232,11 +233,27 @@ async def repertoire_delete(song_id: str):
     return Response(status_code=204)
 
 
+def _site_url(request: Request) -> str:
+    """This app's address as the browser sees it. Behind Coolify's proxy the
+    request itself arrives over plain http, so trust the proxy's header."""
+    scheme = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[0].strip()
+    return f"{scheme}://{request.url.netloc}"
+
+
 @app.get("/gigs", response_class=HTMLResponse)
 async def gigs_page(request: Request):
     upcoming, past = setlists.split_upcoming_past(setlists.list_setlists())
+    calendar_url = f"{_site_url(request)}/public/calendar/{gig_calendar.feed_token()}.ics"
     return templates.TemplateResponse(
-        request, "gigs.html", {"upcoming_setlists": upcoming, "past_setlists": past}
+        request,
+        "gigs.html",
+        {
+            "upcoming_setlists": upcoming,
+            "past_setlists": past,
+            "calendar_url": calendar_url,
+            "calendar_webcal_url": "webcal://" + calendar_url.split("://", 1)[1],
+            "calendar_start": gig_calendar.CALENDAR_START,
+        },
     )
 
 
@@ -749,6 +766,19 @@ async def public_repertoire():
         path,
         media_type="application/json",
         headers={"Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=60"},
+    )
+
+
+@app.get("/public/calendar/{token}.ics")
+async def public_calendar(request: Request, token: str):
+    # The gig calendar for people's own calendar apps, which can't log in:
+    # the secret token in the link stands in for the password.
+    if not secrets.compare_digest(token, gig_calendar.feed_token()):
+        raise HTTPException(status_code=404)
+    return Response(
+        content=gig_calendar.build_ics(setlists.list_setlists(), _site_url(request)),
+        media_type="text/calendar; charset=utf-8",
+        headers={"Cache-Control": "no-cache"},
     )
 
 
