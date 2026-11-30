@@ -4,6 +4,16 @@
 {% block content %}
 <p class="no-print"><a class="back" href="/lyrics">&larr; Lyrics</a></p>
 
+{# Phones only (body.lyrics-viewer): read only, like a lead sheet's phone
+   viewer -- the song with a PDF button, the page, and Share below. #}
+<div class="viewer-bar only-viewer no-print">
+  <div class="viewer-bar__text">
+    <div id="viewer-title" class="viewer-bar__title"></div>
+    <div id="viewer-artist" class="viewer-bar__artist"></div>
+  </div>
+  <button type="button" id="viewer-pdf-btn" class="primary">PDF</button>
+</div>
+
 {# Laid out like the lead sheet editor (_leadsheet_editor_body.html): the
    tools on the left, the page, and the song on the right. #}
 <div class="editor-layout lyrics-editor-layout">
@@ -25,6 +35,7 @@
   </div>
 
   <div class="page-column">
+    <div id="lyrics-page-box" class="lyrics-page-box">
     <article id="lyrics-sheet" class="lyrics-sheet">
       <header class="lyrics-head">
         <div class="lyrics-head__center">
@@ -35,6 +46,7 @@
       </header>
       <div id="lyrics-body" class="lyrics-body" contenteditable="true" spellcheck="false" data-placeholder="Write the lyrics here…" role="textbox" aria-multiline="true" aria-label="Lyrics"></div>
     </article>
+    </div>
     <p id="lyrics-long-note" class="muted lyrics-note no-print" hidden>Longer than one page: printed, it continues on page 2.</p>
   </div>
 
@@ -55,6 +67,10 @@
       </ul>
     </div>
   </div>
+</div>
+
+<div id="viewer-share" class="viewer-share only-viewer no-print" hidden>
+  <button type="button" id="viewer-share-btn" class="primary">Share</button>
 </div>
 {% endblock %}
 

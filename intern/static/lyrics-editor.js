@@ -27,6 +27,9 @@
   const songButton = document.getElementById('lyrics-song');
   const songList = document.getElementById('lyrics-song-list');
   const songHint = document.getElementById('lyrics-song-hint');
+  const pageBox = document.getElementById('lyrics-page-box');
+  // Phones only view the lyrics (see "Phone viewer"); iPads and up edit.
+  const viewerMQ = matchMedia('(max-width: 700px)');
 
   const keySelect = Keys.makeKeySelect(doc.key || '');
   keySelect.classList.add('lyrics-key-select');
@@ -410,10 +413,21 @@
 
   // One printed A4 page, or a longer page that says it'll run onto a
   // second printed one (see LyricsRender.fit).
+  // On a phone the page is laid out at its A4 size and scaled down to the
+  // screen's width, like a lead sheet (fit needs it unscaled).
   let layoutFrame = 0;
   function layoutPages() {
-    longNote.hidden = !LyricsRender.fit(sheet);
+    sheet.style.transform = '';
+    const long = LyricsRender.fit(sheet);
+    longNote.hidden = !long || viewerMQ.matches;
     body.classList.toggle('is-empty', !body.textContent.trim() && body.querySelectorAll('div, h3').length <= 1);
+    if (viewerMQ.matches) {
+      const scale = pageBox.clientWidth / sheet.offsetWidth;
+      sheet.style.transform = `scale(${scale})`;
+      pageBox.style.height = `${sheet.offsetHeight * scale}px`;
+    } else {
+      pageBox.style.height = '';
+    }
   }
   function queueLayout() {
     cancelAnimationFrame(layoutFrame);
@@ -426,6 +440,8 @@
   /* ---------- Saving ---------- */
 
   let dirty = false;
+  // The phone viewer's PDF, fetched for Share (see "Phone viewer").
+  let pdfFile = null;
   let saving = false;
   let saveTimer = null;
 
@@ -436,6 +452,7 @@
 
   function changed() {
     dirty = true;
+    pdfFile = null;
     updateTitle();
     queueLayout();
     clearTimeout(saveTimer);
@@ -635,6 +652,85 @@
     print();
   });
 
+  /* ---------- Phone viewer ---------- */
+  // Below 700px the lyrics can't be edited, as on a lead sheet's phone
+  // viewer: the song's title with a PDF button on top, the page scaled to
+  // the screen, and a Share button under it (where the browser can share
+  // files). The PDF is the saved lyrics, drawn on the server like the gig
+  // lyrics PDF.
+
+  const viewerPdfBtn = document.getElementById('viewer-pdf-btn');
+  const viewerShareBtn = document.getElementById('viewer-share-btn');
+  const canShareFiles = (() => {
+    try {
+      return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'x.pdf', { type: 'application/pdf' })] }));
+    } catch (err) { return false; }
+  })();
+  function pdfUrl() { return `/lyrics/${encodeURIComponent(doc.id)}/pdf`; }
+
+  function applyViewerMode() {
+    const on = viewerMQ.matches;
+    document.body.classList.toggle('lyrics-viewer', on);
+    titleEl.contentEditable = on ? 'false' : 'plaintext-only';
+    artistEl.contentEditable = on ? 'false' : 'plaintext-only';
+    body.contentEditable = on ? 'false' : 'true';
+    keySelect.disabled = on;
+    if (on) {
+      if (selectionInBody() || document.activeElement === titleEl || document.activeElement === artistEl) {
+        document.activeElement.blur();
+      }
+      setSongListOpen(false);
+      document.getElementById('viewer-title').textContent = fieldText(titleEl) || 'Untitled';
+      document.getElementById('viewer-artist').textContent = fieldText(artistEl);
+    }
+    // Lyrics not saved yet have no PDF.
+    viewerPdfBtn.disabled = !doc.id;
+    document.getElementById('viewer-share').hidden = !canShareFiles || !doc.id;
+    queueLayout();
+  }
+  viewerMQ.addEventListener('change', applyViewerMode);
+
+  viewerPdfBtn.addEventListener('click', () => {
+    if (!doc.id) return;
+    if (!window.open(pdfUrl(), '_blank')) location.href = pdfUrl();
+  });
+
+  async function getPdfFile() {
+    if (pdfFile) return pdfFile;
+    const resp = await fetch(pdfUrl());
+    if (!resp.ok) throw new Error('Couldn’t make the PDF');
+    const name = (fieldText(titleEl) || 'Lyrics').replace(/[\\/:*?"<>|]+/g, '').trim() || 'Lyrics';
+    pdfFile = new File([await resp.blob()], `${name}.pdf`, { type: 'application/pdf' });
+    return pdfFile;
+  }
+
+  async function sharePdf(file) {
+    try {
+      await navigator.share({ files: [file], title: fieldText(titleEl) || 'Lyrics' });
+    } catch (err) {
+      // Fetching the PDF took longer than the browser lets a tap count as
+      // "the user asked to share". It's ready now, so the next tap shares
+      // straight away. (AbortError is just the share sheet being dismissed.)
+      if (err.name === 'NotAllowedError') viewerShareBtn.textContent = 'Tap to share';
+    }
+  }
+
+  viewerShareBtn.addEventListener('click', async () => {
+    if (pdfFile) { viewerShareBtn.textContent = 'Share'; sharePdf(pdfFile); return; }
+    if (viewerShareBtn.disabled) return;
+    viewerShareBtn.disabled = true;
+    viewerShareBtn.textContent = 'Preparing…';
+    try {
+      const file = await getPdfFile();
+      viewerShareBtn.textContent = 'Share';
+      await sharePdf(file);
+    } catch (err) {
+      viewerShareBtn.textContent = 'Share';
+    } finally {
+      viewerShareBtn.disabled = false;
+    }
+  });
+
   /* ---------- Start ---------- */
 
   document.execCommand('defaultParagraphSeparator', false, 'div');
@@ -644,6 +740,7 @@
   renderBlocks(doc.blocks || []);
   renderSongPicker();
   updateTitle();
+  applyViewerMode();
   layoutPages();
-  if (!doc.title) titleEl.focus();
+  if (!doc.title && !viewerMQ.matches) titleEl.focus();
 })();

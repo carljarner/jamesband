@@ -21,6 +21,7 @@ import leadsheets
 import leadsheets_remote
 import lyrics
 import lyrics_import
+import lyrics_pdf
 import repertoire
 import setlist
 import setlists
@@ -686,6 +687,31 @@ async def lyrics_edit_page(request: Request, lyrics_id: str):
     except KeyError:
         raise HTTPException(status_code=404)
     return _lyrics_editor(request, doc)
+
+
+@app.get("/lyrics/{lyrics_id}/pdf")
+async def lyrics_pdf_page(lyrics_id: str):
+    """One song's lyrics as an A4 PDF, for the phone viewer's PDF and Share
+    buttons: drawn like the gig lyrics PDF, in the lyrics' own key."""
+    try:
+        doc = lyrics.get_lyrics(lyrics_id)
+    except KeyError:
+        raise HTTPException(status_code=404)
+    page = {
+        "title": doc.get("title") or "",
+        "artist": doc.get("artist") or "",
+        "blocks": doc.get("blocks") or [],
+        "key": doc.get("key") or "",
+        "semitones": 0,
+        "singer": "",
+    }
+    pdf_bytes = await run_in_threadpool(lyrics_pdf.build, [page])
+    filename = f"{page['title'] or 'Lyrics'}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"inline; filename=\"lyrics.pdf\"; filename*=UTF-8''{quote(filename)}"},
+    )
 
 
 @app.post("/lyrics/{lyrics_id}")
