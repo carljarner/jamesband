@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/static/style.css?v={{ static_version }}" />
+  <link rel="stylesheet" href="/static/css/style.css?v={{ static_version }}" />
   {% block extra_style %}{% endblock %}
 
   {# Fetch a tab's page on hover so the click lands instantly (Chrome/Edge). #}
@@ -67,7 +67,7 @@
   <main class="container {% block container_class %}{% endblock %}">
     {% block content %}{% endblock %}
   </main>
-  <script src="/static/ui.js?v={{ static_version }}"></script>
+  <script src="/static/js/ui.js?v={{ static_version }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

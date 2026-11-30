@@ -439,11 +439,8 @@
 
   /* ---------- Saving ---------- */
 
-  let dirty = false;
   // The phone viewer's PDF, fetched for Share (see "Phone viewer").
   let pdfFile = null;
-  let saving = false;
-  let saveTimer = null;
 
   function setStatus(text, error = false) {
     statusEl.textContent = text;
@@ -451,13 +448,10 @@
   }
 
   function changed() {
-    dirty = true;
     pdfFile = null;
     updateTitle();
     queueLayout();
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(save, SAVE_DELAY);
-    if (!saving) setStatus('');
+    saver.schedule();
   }
 
   function payload() {
@@ -469,57 +463,33 @@
     };
   }
 
-  async function save() {
-    clearTimeout(saveTimer);
-    if (window.READ_ONLY) return;
-    if (saving) { saveTimer = setTimeout(save, SAVE_DELAY); return; }
-    if (!dirty) return;
-    const data = payload();
-    if (!data.title) { setStatus('Add a title to save', true); return; }
-    saving = true;
-    dirty = false;
-    setStatus('Saving…');
-    try {
-      let resp;
-      if (doc.id) {
-        resp = await fetch(`/lyrics/${encodeURIComponent(doc.id)}`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
-        });
-      } else {
+  // New lyrics are created by their first save, for their song; later
+  // saves go to their id. What's on the page when it opens counts as
+  // saved (see Start), so nothing is stored until something is typed.
+  const saver = UI.autosave({
+    snapshot: () => JSON.stringify(payload()),
+    initial: null,
+    blocked: () => !fieldText(titleEl) && 'Add a title to save',
+    send: (snapshot, { keepalive }) => {
+      const data = JSON.parse(snapshot);
+      if (!doc.id) {
         data.repertoire_id = doc.repertoire_id || null;
         data.new_song = doc.new_song || null;
-        resp = await fetch('/lyrics', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
-        });
       }
-      if (!resp.ok) {
-        const message = await resp.text();
-        const error = new Error(message || "Couldn't save.");
-        error.permanent = resp.status === 400;
-        throw error;
-      }
-      if (!doc.id) {
-        const created = await resp.json();
-        doc.id = created.id;
-        history.replaceState(null, '', `/lyrics/${encodeURIComponent(doc.id)}`);
-        renderSongPicker();
-      }
-      setStatus(dirty ? '' : 'Saved');
-    } catch (err) {
-      dirty = true;
-      setStatus(err.permanent ? err.message : "Couldn't save. Trying again…", true);
-      if (!err.permanent) saveTimer = setTimeout(save, RETRY_DELAY);
-    } finally {
-      saving = false;
-    }
-  }
-
-  addEventListener('beforeunload', e => {
-    if (dirty || saving) {
-      save();
-      e.preventDefault();
-      e.returnValue = '';
-    }
+      return fetch(doc.id ? `/lyrics/${encodeURIComponent(doc.id)}` : '/lyrics', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), keepalive,
+      });
+    },
+    saved: async resp => {
+      if (doc.id) return;
+      doc.id = (await resp.json()).id;
+      history.replaceState(null, '', `/lyrics/${encodeURIComponent(doc.id)}`);
+      renderSongPicker();
+    },
+    canLeaveSave: () => Boolean(doc.id),
+    status: setStatus,
+    delay: SAVE_DELAY,
+    retry: RETRY_DELAY,
   });
 
   /* ---------- Song ---------- */
@@ -748,5 +718,6 @@
   updateTitle();
   applyViewerMode();
   layoutPages();
+  saver.markSaved(JSON.stringify(payload()));
   if (!doc.title && !viewerMQ.matches && !window.READ_ONLY) titleEl.focus();
 })();

@@ -29,7 +29,7 @@ def slugify(title: str) -> str:
 # ── Song keys and singer transpositions ─────────────────────────────────
 # A song's key is one of 24 fixed spellings, and each singer's transposition
 # is a whole number of half-steps from it (-6..+6, 0 = original key). The
-# same lists and spelling rules live in static/keys.js for the pages.
+# same lists and spelling rules live in static/js/keys.js for the pages.
 
 MAJOR_KEYS = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
 MINOR_KEYS = ["Cm", "C#m", "Dm", "Ebm", "Em", "Fm", "F#m", "Gm", "G#m", "Am", "Bbm", "Bm"]

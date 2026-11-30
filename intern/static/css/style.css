@@ -2866,7 +2866,7 @@ button.live__song.is-missing { color: var(--text-dim); }
 }
 .live__sheet { height: 100%; display: flex; align-items: center; justify-content: center; }
 .live__sheet svg { display: block; height: 100%; width: auto; max-width: 100%; }
-/* A lyrics page, scaled from its A4 size to the stage (see gig_live.html). */
+/* A lyrics page, scaled from its A4 size to the stage (see js/gig-live.js). */
 /* The box is the scaled page's size and clips to it, so lyrics columns that
    spill past the page's right side can't show up as a second page. */
 .live__lyrics { flex: none; position: relative; overflow: hidden; }
@@ -2889,7 +2889,7 @@ button.live__song.is-missing { color: var(--text-dim); }
 
 /* Small screens and tablets (iPads too): just the sheet, under a bar whose
    burger opens the setlist as a drawer. Swipes and the bottom corners
-   change song. Must match `compact` in gig_live.html. */
+   change song. Must match `compact` in js/gig-live.js. */
 @media (max-width: 1100px), (pointer: coarse) {
   .live { display: flex; flex-direction: column; }
   .live__bar {

@@ -1,4 +1,4 @@
-"""Song lyrics, written in the browser (static/lyrics-editor.js) like the
+"""Song lyrics, written in the browser (static/js/lyrics-editor.js) like the
 band's old Google Doc: typed section headings ("Vers 1", "Omkvæd", ...)
 and lines of text, parts of which can be highlighted blue or red.
 

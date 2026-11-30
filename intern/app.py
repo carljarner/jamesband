@@ -43,7 +43,7 @@ SESSION_SECRET = os.environ["SESSION_SECRET"]
 
 def _static_version() -> str:
     """Short hash of everything under static/, so URLs like
-    /static/style.css?v=<hash> change whenever a deploy changes a file."""
+    /static/css/style.css?v=<hash> change whenever a deploy changes a file."""
     digest = hashlib.sha1()
     for path in sorted(Path("static").rglob("*")):
         if path.is_file():
@@ -625,7 +625,7 @@ async def leadsheet_link(leadsheet_id: str, request: Request):
 
 
 # ── Lyrics ─────────────────────────────────────────────────────────────
-# Written here, in the browser (static/lyrics-editor.js), one doc per song.
+# Written here, in the browser (static/js/lyrics-editor.js), one doc per song.
 
 @app.get("/lyrics", response_class=HTMLResponse)
 async def lyrics_page(request: Request):
