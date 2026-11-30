@@ -121,6 +121,23 @@ also need `LEADSHEETS_API_TOKEN`.
 The public page fetches its data from the live intern app, so you can open
 `public/index.html` directly.
 
+### Browser tests
+
+`intern/tests/run.sh` starts the app on a temporary copy of `intern/data`
+(so your copy is never changed) and a headless Chrome, and checks every
+modal, every page, view only logins, and saving (including failed saves
+and lead sheet keys). It needs Node 22+ and Google Chrome.
+
+```bash
+intern/tests/run.sh                # modals, pages and saves
+intern/tests/run.sh saves          # just one
+intern/tests/run.sh styles main    # every element's computed style vs. main
+```
+
+`styles` is for changes that shouldn't look any different: it runs the
+given git revision next to your working copy and lists every element whose
+style differs. The tests aren't part of the Docker image.
+
 ## Checking it works
 
 - `https://jamesband.dk` loads, including the repertoire list and the

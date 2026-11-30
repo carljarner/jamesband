@@ -1,0 +1,56 @@
+// Every page loads without a JS error and its script runs; the library
+// search; and the view only (guest) login.
+import { fixtures, openBrowser, reporter } from './lib.mjs';
+
+const b = await openBrowser();
+const t = reporter('pages');
+await b.login();
+const gig = fixtures.gig && `/gigs/${fixtures.gig}`;
+
+// [page, a check that its script ran]
+const pages = [
+  ['/gigs', `!!document.getElementById('subscribe-open')`],
+  ['/gigs/new', `!!document.querySelector('#date-grid .date-picker__day')`],
+  [gig, `document.getElementById('save-status') !== null && !!document.querySelector('#date-grid .date-picker__day')`],
+  [gig && `${gig}/setlist`, `document.getElementById('title-header').textContent.startsWith('Title')`],
+  [gig && `${gig}/live`, `!!document.querySelector('.live__placeholder, .live__sheet svg')`],
+  [gig && `${gig}/leadsheets`, `document.getElementById('bundle-status').textContent.length > 0`],
+  ['/repertoire', `!!document.querySelector('#repertoire-body select')`],
+  ['/leadsheets', `!!document.getElementById('library-search')`],
+  [fixtures.sheet && `/leadsheets/${fixtures.sheet}`, `!!document.querySelector('#sheet-svg *')`],
+  ['/lyrics', `!!document.getElementById('library-search')`],
+  [fixtures.lyrics && `/lyrics/${fixtures.lyrics}`, `document.getElementById('lyrics-body').textContent.length > 0`],
+  ['/lyrics/new', `!!document.getElementById('lyrics-body')`],
+  ['/gallery', `!!window.UI && !!document.getElementById('upload-card')`],
+];
+for (const [path, ran] of pages) {
+  if (!path) continue;
+  await b.go(path, 1800);
+  t.check(`${path} loads and its script runs`, (await b.ev(ran)) === true);
+}
+
+// The library search hides what doesn't match, and shows it all again.
+for (const path of ['/leadsheets', '/lyrics']) {
+  await b.go(path);
+  const search = value => b.ev(`{ const s = document.getElementById('library-search'); s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event('input')); }`);
+  await search('zzzz-no-match');
+  t.check(`${path}: a search with no match hides every card`,
+    (await b.ev(`[...document.querySelectorAll('.library-card')].every(c => c.hidden) && !document.getElementById('library-search-empty').hidden`)) === true);
+  await search('');
+  t.check(`${path}: clearing the search shows the cards again`,
+    (await b.ev(`[...document.querySelectorAll('.library-card')].some(c => !c.hidden)`)) === true);
+}
+
+// View only: every page shows, but nothing can be changed.
+await b.login('sub');
+await b.go('/gigs');
+t.check('guest login lands on Gigs, marked view only', (await b.ev(`location.pathname === '/gigs' && document.body.classList.contains('read-only')`)) === true);
+if (gig) {
+  await b.go(`${gig}/setlist`);
+  t.check('guest: the setlist editor goes back to the gig', (await b.ev('location.pathname')) === gig);
+}
+const refused = await b.ev(`fetch('/gigs', { method: 'POST', body: new URLSearchParams({ date: '2030-01-01' }) }).then(r => r.status)`);
+t.check('guest: a change is refused', refused === 403, refused);
+
+t.finish(b.errors);
+b.close();
