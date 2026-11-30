@@ -1,10 +1,8 @@
 """The Gallery page: photos, the public site's section backgrounds, and
 the one video its Video section plays."""
 
-from urllib.parse import quote
-
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 import gallery
@@ -14,22 +12,21 @@ router = APIRouter()
 
 
 @router.get("/gallery", response_class=HTMLResponse)
-async def gallery_page(request: Request, error: str = None):
+async def gallery_page(request: Request):
     return page(request, "gallery.html", {
         "items": gallery.list_items(),
         "background_slots": [{"key": key, **slot} for key, slot in gallery.BACKGROUND_SLOTS.items()],
         "public_video": gallery.public_video(),
-        "error": error,
     })
 
 
 @router.post("/gallery")
 async def gallery_upload(photo: UploadFile = File(...)):
     try:
-        await run_in_threadpool(gallery.add_item, photo.file, photo.content_type, "image")
+        item = await run_in_threadpool(gallery.add_item, photo.file, photo.content_type, "image")
     except gallery.GalleryError as exc:
-        return RedirectResponse(f"/gallery?error={quote(str(exc))}", status_code=303)
-    return RedirectResponse("/gallery", status_code=303)
+        return Response(content=str(exc), status_code=400)
+    return {"item": item}
 
 
 @router.get("/gallery/background/{slot}")

@@ -1,5 +1,9 @@
 'use strict';
 
+// The intern app, which serves the repertoire, the section backgrounds and
+// the video (see SETUP.md).
+const INTERN = 'https://intern.jamesband.dk';
+
 // ---------- Nav background on scroll ----------
 const nav = document.querySelector('.nav');
 window.addEventListener('scroll', () => {
@@ -32,7 +36,6 @@ const observer = new IntersectionObserver(
 sections.forEach((section) => observer.observe(section));
 
 // ---------- Video: the clip chosen on the intern Gallery page ----------
-const INTERN = 'https://intern.jamesband.dk';
 const videoFrame = document.querySelector('.video-frame');
 
 fetch(`${INTERN}/public/video.json`)
@@ -57,7 +60,7 @@ const search = document.querySelector('.repertoire__search');
 const COLLAPSE_LIMIT = 30;
 const singleColumnQuery = window.matchMedia('(max-width: 640px)');
 
-fetch('https://intern.jamesband.dk/public/repertoire.json')
+fetch(`${INTERN}/public/repertoire.json`)
   .then((r) => (r.ok ? r.json() : []))
   .catch(() => [])
   .then((songs) => {

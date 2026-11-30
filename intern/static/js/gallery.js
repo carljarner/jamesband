@@ -36,7 +36,8 @@ uploadInput.addEventListener('change', async () => {
       uploadBar.value = pct;
       uploadText.textContent = pct < 100 ? `Uploading ${pct}%` : 'Saving';
     });
-    window.location.href = xhr.responseURL || '/gallery';
+    if (xhr.status !== 200) throw new Error(xhr.responseText || "Couldn't upload the photo.");
+    location.reload();
   } catch (err) {
     uploadCard.classList.remove('is-busy');
     uploadBar.hidden = true;

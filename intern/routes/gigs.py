@@ -134,7 +134,7 @@ async def gig_delete(gig_id: str):
         gigs.delete_gig(gig_id)
     except KeyError:
         raise HTTPException(status_code=404)
-    return RedirectResponse("/gigs", status_code=303)
+    return Response(status_code=204)
 
 
 # ── The setlist editor ─────────────────────────────────────────────────

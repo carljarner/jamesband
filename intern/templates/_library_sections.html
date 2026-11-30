@@ -1,0 +1,98 @@
+{# The song sections the Lead sheets and Lyrics pages share: upcoming new
+   songs (under their first gig), repertoire songs with a doc, those
+   missing one, and docs not connected to a song. Expects `kind`
+   ("leadsheets" or "lyrics") and song_links.library_sections(). #}
+{% set text = {
+  "leadsheets": {
+    "none_with": "No repertoire song has a sheet yet.",
+    "all_have": "Every repertoire song has a sheet.",
+    "unlinked": "Imported sheets not connected to a song. Open one to pick its song.",
+  },
+  "lyrics": {
+    "none_with": "No repertoire song has lyrics yet.",
+    "all_have": "Every repertoire song has lyrics.",
+    "unlinked": "Lyrics not connected to a song. Open them to pick their song.",
+  },
+}[kind] %}
+
+{# A song's card: it links to the song's doc when it has one. Without one,
+   a lead sheet card opens the import picker searching for the title, and
+   a lyrics card opens a new, unsaved page for it (nothing is stored until
+   something is typed). A view only login gets a plain card instead. #}
+{% macro song_card(title, artist, doc, new_href='') %}
+<li class="card library-card{{ '' if doc else ' library-card--empty' }}" data-search="{{ (title ~ ' ' ~ (artist or '') ~ ' ' ~ (doc.title if doc else '')) | lower }}">
+  {% if doc %}
+  <a href="/{{ kind }}/{{ doc.id }}" class="library-card__link">
+  {% elif read_only %}
+  <div class="library-card__link">
+  {% elif kind == "leadsheets" %}
+  <button type="button" class="library-card__link library-card__find" data-title="{{ title }}" title="Find a sheet for it on leadsheets.dk">
+  {% else %}
+  <a href="{{ new_href }}" class="library-card__link" title="Write the lyrics">
+  {% endif %}
+    <div class="card__header"><span>{{ title }}</span></div>
+    {% if artist %}<div class="library-card__artist">{{ artist }}</div>{% endif %}
+  {% if doc %}</a>{% elif read_only %}</div>{% elif kind == "leadsheets" %}</button>{% else %}</a>{% endif %}
+</li>
+{% endmacro %}
+
+<section class="card-section library-section">
+  <h2>New songs <span class="muted library-section__count">{{ new_songs|length }}</span></h2>
+  {% if new_songs %}
+  {# Each song under the first upcoming gig it's on; gigs with none are left out. #}
+  {% for gig in upcoming_gigs %}
+  {% set gig_songs = new_songs | selectattr('gigs.0.id', 'equalto', gig.id) | list %}
+  {% if gig_songs %}
+  <div class="library-subsection">
+    <h3>{{ gig.date|dadate }}{% if gig.venue %} · {{ gig.venue }}{% endif %}</h3>
+    <ul class="card-grid">
+      {% for song in gig_songs %}{{ song_card(song.title, song.artist, song.doc, '/lyrics/new?new_song=' ~ (song.title | urlencode)) }}{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  {% endfor %}
+  {% else %}
+  <p class="muted library-section__empty">No new songs on the upcoming setlists.</p>
+  {% endif %}
+</section>
+
+<section class="card-section library-section">
+  <h2>Repertoire <span class="muted library-section__count">{{ with_doc|length }}</span></h2>
+  {% if with_doc %}
+  <ul class="card-grid">
+    {% for song in with_doc %}{{ song_card(song.title, song.artist, song.doc) }}{% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted library-section__empty">{{ text.none_with }}</p>
+  {% endif %}
+</section>
+
+<section class="card-section library-section">
+  <h2>Missing <span class="muted library-section__count">{{ missing|length }}</span></h2>
+  {% if missing %}
+  <ul class="card-grid">
+    {% for song in missing %}{{ song_card(song.title, song.artist, None, '/lyrics/new?song=' ~ (song.id | urlencode)) }}{% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted library-section__empty">{{ text.all_have }}</p>
+  {% endif %}
+</section>
+
+{% if unlinked %}
+<section class="card-section library-section">
+  <h2>Not connected <span class="muted library-section__count">{{ unlinked|length }}</span></h2>
+  <p class="muted library-section__hint">{{ text.unlinked }}</p>
+  <ul class="card-grid">
+    {% for doc in unlinked %}
+    <li class="card library-card" data-search="{{ (doc.title ~ ' ' ~ (doc.artist or '')) | lower }}">
+      <a href="/{{ kind }}/{{ doc.id }}" class="library-card__link">
+        <div class="card__header"><span>{{ doc.title }}</span></div>
+        {% if doc.artist %}<div class="library-card__artist">{{ doc.artist }}</div>{% endif %}
+        {% if doc.new_song %}<div class="library-card__note">"{{ doc.new_song }}" is no longer on an upcoming setlist</div>{% endif %}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+<p id="library-search-empty" class="muted" hidden>Nothing matches your search.</p>

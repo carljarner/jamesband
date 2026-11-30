@@ -444,7 +444,7 @@
 
   function setStatus(text, error = false) {
     statusEl.textContent = text;
-    statusEl.classList.toggle('is-error', error);
+    statusEl.classList.toggle('save-status--error', error);
   }
 
   function changed() {

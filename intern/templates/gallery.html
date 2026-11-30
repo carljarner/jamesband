@@ -5,7 +5,6 @@
 <h1>Gallery</h1>
 <p class="muted band-only">Upload photos, then click a section of the public site to put one behind it. Click Video clip to upload, replace or remove the site's video. Photos can be up to 20MB, the video up to 500MB.</p>
 
-{% if error %}<p class="error">{{ error }}</p>{% endif %}
 
 {% set photos = items | selectattr("kind", "equalto", "image") | list %}
 <div class="gallery-layout">

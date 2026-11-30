@@ -271,6 +271,7 @@ section {
   align-items: center;
 }
 
+.koncept h2 { text-align: left; }
 .koncept p { color: var(--text-dim); }
 
 .koncept img {

@@ -183,7 +183,6 @@
 /* ---------- Autosave (stays on the page; never navigates) ---------- */
 const gigForm = document.getElementById('gig-form');
 const deleteBtn = document.getElementById('delete-gig');
-const deleteForm = document.getElementById('delete-form');
 const lyricsLink = document.getElementById('lyrics-link');
 const liveLink = document.getElementById('live-link');
 const leadsheetsLink = document.getElementById('leadsheets-link');
@@ -204,7 +203,6 @@ function activateEditMode(id) {
   leadsheetsLink.href = `/gigs/${id}/leadsheets`;
   editSetlistLink.hidden = false;
   editSetlistLink.href = `/gigs/${id}/setlist`;
-  deleteForm.action = `/gigs/${id}/delete`;
 }
 
 const saveStatus = document.getElementById('save-status');
@@ -345,6 +343,9 @@ window.addEventListener('message', e => {
 
 const modal = document.getElementById('confirm-modal');
 deleteBtn.addEventListener('click', () => { modal.hidden = false; });
-document.getElementById('confirm-ok').addEventListener('click', () => {
-  deleteForm.submit();
+document.getElementById('confirm-ok').addEventListener('click', async () => {
+  modal.hidden = true;
+  const resp = await fetch(`/gigs/${currentId}/delete`, { method: 'POST' });
+  if (resp.ok) location.href = '/gigs';
+  else UI.toast(`Couldn't delete the gig: ${await resp.text()}`, true);
 });
