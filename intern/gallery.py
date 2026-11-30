@@ -90,9 +90,12 @@ def _save(items: list[dict]) -> None:
     data_store.save_json(INDEX_PATH, items)
 
 
-def add_item(stream, content_type: str) -> dict:
-    """Save an upload from a file-like object, streamed to disk in chunks."""
+def add_item(stream, content_type: str, expect_kind: str | None = None) -> dict:
+    """Save an upload from a file-like object, streamed to disk in chunks.
+    expect_kind ('image' or 'video') rejects the other kind up front."""
     kind, ext = _kind_and_ext(content_type)
+    if expect_kind and kind != expect_kind:
+        raise GalleryError("Upload a photo here." if expect_kind == "image" else "Upload a video here.")
     limit = MAX_UPLOAD_BYTES[kind]
 
     item_id = uuid.uuid4().hex[:8]
@@ -186,6 +189,27 @@ def set_public_video(item_id: str | None) -> dict | None:
             raise GalleryError("Only videos can be used in the Video section.")
     data_store.save_json(PUBLIC_VIDEO_PATH, {"item_id": item["id"] if item else None})
     return item
+
+
+def _delete_videos(keep_id: str | None = None) -> None:
+    """Delete every video item except keep_id: the site only ever has one."""
+    for item in list_items():
+        if item["kind"] == "video" and item["id"] != keep_id:
+            delete_item(item["id"])
+
+
+def replace_public_video(stream, content_type: str) -> dict:
+    """Upload a new clip for the Video section, replacing the old one."""
+    item = add_item(stream, content_type, expect_kind="video")
+    set_public_video(item["id"])
+    _delete_videos(keep_id=item["id"])
+    return item
+
+
+def remove_public_video() -> None:
+    """Take the clip off the Video section and delete it."""
+    set_public_video(None)
+    _delete_videos()
 
 
 _prepare_video_dir()

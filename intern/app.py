@@ -818,7 +818,7 @@ async def gallery_page(request: Request, error: str = None):
 @app.post("/gallery")
 async def gallery_upload(photo: UploadFile = File(...)):
     try:
-        await run_in_threadpool(gallery.add_item, photo.file, photo.content_type)
+        await run_in_threadpool(gallery.add_item, photo.file, photo.content_type, "image")
     except gallery.GalleryError as exc:
         return RedirectResponse(f"/gallery?error={quote(str(exc))}", status_code=303)
     return RedirectResponse("/gallery", status_code=303)
@@ -844,12 +844,18 @@ async def gallery_set_background(slot: str, item_id: str = Form(...)):
 
 
 @app.post("/gallery/public-video")
-async def gallery_set_public_video(item_id: str = Form("")):
+async def gallery_replace_public_video(video: UploadFile = File(...)):
     try:
-        item = gallery.set_public_video(item_id or None)
+        item = await run_in_threadpool(gallery.replace_public_video, video.file, video.content_type)
     except gallery.GalleryError as exc:
         return Response(content=str(exc), status_code=400)
     return {"item": item}
+
+
+@app.post("/gallery/public-video/remove")
+async def gallery_remove_public_video():
+    await run_in_threadpool(gallery.remove_public_video)
+    return Response(status_code=204)
 
 
 @app.post("/gallery/{item_id}/delete")

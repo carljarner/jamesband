@@ -3,42 +3,30 @@
 {% block container_class %}container--full{% endblock %}
 {% block content %}
 <h1>Gallery</h1>
-<p class="muted band-only">Upload photos and videos, then use them on the public site: a photo behind each section, and a video in the Video section. Photos can be up to 20MB, videos up to 500MB.</p>
+<p class="muted band-only">Upload photos, then click a section of the public site to put one behind it. Click Video clip to upload, replace or remove the site's video. Photos can be up to 20MB, the video up to 500MB.</p>
 
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 
+{% set photos = items | selectattr("kind", "equalto", "image") | list %}
 <div class="gallery-layout">
   <div class="gallery-main">
-    <fieldset class="band-only">
-      <legend>Upload</legend>
-      <form class="upload" id="upload-form" method="post" action="/gallery" enctype="multipart/form-data">
-        <input type="file" name="photo" accept="image/*,video/*" required />
-        <button type="submit" class="btn-small">Upload</button>
-      </form>
-      <div class="upload-progress" id="upload-progress" hidden>
-        <progress id="upload-progress-bar" max="100" value="0"></progress>
-        <span class="muted" id="upload-progress-text">Uploading</span>
-      </div>
-    </fieldset>
-
     <fieldset>
-      <legend>Media ({{ items|length }} uploaded)</legend>
-      {% if items %}
+      <legend>Media ({{ photos|length }} uploaded)</legend>
+      {% if read_only and not photos %}<p class="muted">No uploads yet.</p>{% endif %}
       <div class="gallery-grid">
-        {% for item in items %}
-        <div class="gallery-item" data-id="{{ item.id }}" data-kind="{{ item.kind }}">
-          {% if item.kind == "image" %}
+        {% for item in photos %}
+        <div class="gallery-item" data-id="{{ item.id }}" data-kind="image">
           <img src="/gallery/media/{{ item.id }}" alt="" />
-          {% else %}
-          <video src="/gallery/media/{{ item.id }}" controls muted></video>
-          {% endif %}
           <button type="button" class="gallery-delete band-only" title="Delete" aria-label="Delete">&times;</button>
         </div>
         {% endfor %}
+        <label class="gallery-upload band-only" id="upload-card">
+          <input type="file" id="upload-input" accept="image/jpeg,image/png,image/webp" hidden />
+          <span class="gallery-upload__plus" aria-hidden="true">+</span>
+          <span class="gallery-upload__text" id="upload-text">Upload photo</span>
+          <progress class="gallery-upload__bar" id="upload-bar" max="100" value="0" hidden></progress>
+        </label>
       </div>
-      {% else %}
-      <p class="muted">No uploads yet.</p>
-      {% endif %}
     </fieldset>
   </div>
 
@@ -72,6 +60,34 @@
   </div>
 </div>
 
+<div id="picker-modal" class="modal-overlay" hidden>
+  <div class="modal-box modal-box--wide modal-box--closable">
+    <button type="button" id="picker-close" class="modal-close" aria-label="Close">&times;</button>
+    <p class="modal-heading">Choose a photo for this section</p>
+    <div class="picker-grid" id="picker-grid"></div>
+    <p class="muted picker-empty" id="picker-empty" hidden>No photos uploaded yet. Upload one first.</p>
+  </div>
+</div>
+
+<div id="video-modal" class="modal-overlay" hidden>
+  <div class="modal-box modal-box--wide modal-box--closable">
+    <button type="button" id="video-close" class="modal-close" aria-label="Close">&times;</button>
+    <p class="modal-heading">Video clip</p>
+    <div class="video-current" id="video-current"></div>
+    <p class="muted video-empty" id="video-empty" hidden>No video yet. Upload one to show it in the Video section.</p>
+    <p class="error video-error" id="video-error" hidden></p>
+    <div class="upload-progress" id="video-progress" hidden>
+      <progress id="video-progress-bar" max="100" value="0"></progress>
+      <span class="muted" id="video-progress-text">Uploading</span>
+    </div>
+    <input type="file" id="video-input" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" hidden />
+    <div class="modal-actions" id="video-actions">
+      <button type="button" id="video-remove" class="danger">Remove video</button>
+      <button type="button" id="video-replace">Replace video</button>
+    </div>
+  </div>
+</div>
+
 <div id="confirm-modal" class="modal-overlay" hidden>
   <div class="modal-box modal-box--centered modal-box--confirm">
     <p id="confirm-text">Delete this photo?</p>
@@ -81,96 +97,137 @@
     </div>
   </div>
 </div>
-
-<div id="picker-modal" class="modal-overlay" hidden>
-  <div class="modal-box modal-box--wide">
-    <p id="picker-title">Choose a photo for this section</p>
-    <div class="picker-grid" id="picker-grid"></div>
-    <p class="muted picker-empty" id="picker-empty" hidden>No photos uploaded yet. Upload one first.</p>
-    <div class="modal-actions">
-      <button type="button" id="picker-none" class="danger" hidden>Remove video</button>
-      <button type="button" id="picker-cancel">Cancel</button>
-    </div>
-  </div>
-</div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-  const pickerModal = document.getElementById('picker-modal');
-  const pickerGrid = document.getElementById('picker-grid');
-  const pickerEmpty = document.getElementById('picker-empty');
-  const pickerTitle = document.getElementById('picker-title');
-  const pickerNone = document.getElementById('picker-none');
   const clipSlot = document.getElementById('clip-slot');
-  let pickerChoose = null;
 
-  // Upload with a progress bar: a big video takes a while to send.
-  const uploadForm = document.getElementById('upload-form');
-  const uploadProgress = document.getElementById('upload-progress');
-  const uploadBar = document.getElementById('upload-progress-bar');
-  const uploadText = document.getElementById('upload-progress-text');
-  uploadForm.addEventListener('submit', e => {
-    e.preventDefault();
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', uploadForm.action);
-    xhr.upload.addEventListener('progress', ev => {
-      if (!ev.lengthComputable) return;
-      const pct = Math.round((ev.loaded / ev.total) * 100);
-      uploadBar.value = pct;
-      uploadText.textContent = pct < 100 ? `Uploading ${pct}%` : 'Saving';
+  // Send a file with a progress bar: a big video takes a while to upload.
+  // onProgress(pct) runs while sending; resolves with the finished XHR.
+  function uploadFile(url, field, file, onProgress) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', url);
+      xhr.upload.addEventListener('progress', ev => {
+        if (ev.lengthComputable) onProgress(Math.round((ev.loaded / ev.total) * 100));
+      });
+      xhr.addEventListener('load', () => resolve(xhr));
+      xhr.addEventListener('error', () => reject(new Error('Upload failed. Check your connection and try again.')));
+      const body = new FormData();
+      body.append(field, file);
+      xhr.send(body);
     });
-    xhr.addEventListener('load', () => { window.location.href = xhr.responseURL || '/gallery'; });
-    xhr.addEventListener('error', () => {
-      uploadForm.querySelector('button').disabled = false;
-      uploadProgress.hidden = true;
-      alert('Upload failed. Check your connection and try again.');
-    });
-    uploadForm.querySelector('button').disabled = true;
-    uploadBar.value = 0;
-    uploadText.textContent = 'Uploading';
-    uploadProgress.hidden = false;
-    xhr.send(new FormData(uploadForm));
-  });
-
-  const confirmModal = document.getElementById('confirm-modal');
-  let pendingDeleteItem = null;
-
-  function closeConfirm() {
-    confirmModal.hidden = true;
-    pendingDeleteItem = null;
   }
 
-  document.querySelectorAll('.gallery-delete').forEach(button => {
-    button.addEventListener('click', () => {
-      pendingDeleteItem = button.closest('.gallery-item');
-      const kind = pendingDeleteItem.dataset.kind === 'image' ? 'photo' : 'video';
-      document.getElementById('confirm-text').textContent = `Delete this ${kind}?`;
-      confirmModal.hidden = false;
-    });
-  });
-
-  confirmModal.addEventListener('click', e => {
-    if (e.target === confirmModal) closeConfirm();
-  });
-  document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
-  document.getElementById('confirm-ok').addEventListener('click', async () => {
-    const item = pendingDeleteItem;
-    closeConfirm();
-    if (!item) return;
-    const resp = await fetch(`/gallery/${item.dataset.id}/delete`, { method: 'POST' });
-    if (resp.ok) {
-      if (clipSlot.dataset.itemId === item.dataset.id) showClip(null);
-      item.remove();
-    } else {
-      alert('Failed to delete: ' + await resp.text());
+  // ── Photo upload card ──
+  const uploadCard = document.getElementById('upload-card');
+  const uploadInput = document.getElementById('upload-input');
+  const uploadText = document.getElementById('upload-text');
+  const uploadBar = document.getElementById('upload-bar');
+  uploadInput.addEventListener('change', async () => {
+    const file = uploadInput.files[0];
+    if (!file) return;
+    uploadCard.classList.add('is-busy');
+    uploadBar.value = 0;
+    uploadBar.hidden = false;
+    uploadText.textContent = 'Uploading';
+    try {
+      const xhr = await uploadFile('/gallery', 'photo', file, pct => {
+        uploadBar.value = pct;
+        uploadText.textContent = pct < 100 ? `Uploading ${pct}%` : 'Saving';
+      });
+      window.location.href = xhr.responseURL || '/gallery';
+    } catch (err) {
+      uploadCard.classList.remove('is-busy');
+      uploadBar.hidden = true;
+      uploadText.textContent = 'Upload photo';
+      uploadInput.value = '';
+      alert(err.message);
     }
   });
 
-  function closePicker() {
-    pickerModal.hidden = true;
-    pickerChoose = null;
+  // ── Confirm modal (sits above the others) ──
+  const confirmModal = document.getElementById('confirm-modal');
+  const confirmText = document.getElementById('confirm-text');
+  const confirmOk = document.getElementById('confirm-ok');
+  let confirmAction = null;
+
+  function askConfirm(text, okLabel, action) {
+    confirmText.textContent = text;
+    confirmOk.textContent = okLabel;
+    confirmAction = action;
+    confirmModal.hidden = false;
   }
+  function closeConfirm() {
+    confirmModal.hidden = true;
+    confirmAction = null;
+  }
+  confirmModal.addEventListener('click', e => { if (e.target === confirmModal) closeConfirm(); });
+  document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
+  confirmOk.addEventListener('click', () => {
+    const action = confirmAction;
+    closeConfirm();
+    if (action) action();
+  });
+
+  document.querySelectorAll('.gallery-delete').forEach(button => {
+    button.addEventListener('click', () => {
+      const item = button.closest('.gallery-item');
+      askConfirm('Delete this photo?', 'Delete', async () => {
+        const resp = await fetch(`/gallery/${item.dataset.id}/delete`, { method: 'POST' });
+        if (resp.ok) item.remove();
+        else alert('Failed to delete: ' + await resp.text());
+      });
+    });
+  });
+
+  // ── Section background picker ──
+  const pickerModal = document.getElementById('picker-modal');
+  const pickerGrid = document.getElementById('picker-grid');
+  const pickerEmpty = document.getElementById('picker-empty');
+
+  function closePicker() { pickerModal.hidden = true; }
+
+  function openPicker(slotBtn) {
+    pickerGrid.innerHTML = '';
+    const rows = Array.from(document.querySelectorAll('.gallery-item[data-kind="image"]'));
+    pickerEmpty.hidden = rows.length > 0;
+    rows.forEach(row => {
+      const thumb = document.createElement('button');
+      thumb.type = 'button';
+      thumb.className = 'picker-thumb';
+      thumb.appendChild(row.querySelector('img').cloneNode());
+      thumb.addEventListener('click', async () => {
+        const slot = slotBtn.dataset.slot;
+        const resp = await fetch(`/gallery/background/${slot}`, {
+          method: 'POST', body: new URLSearchParams({ item_id: row.dataset.id }),
+        });
+        if (!resp.ok) { alert('Failed to update: ' + await resp.text()); return; }
+        slotBtn.querySelector('img').src = `/gallery/background/${slot}?v=${Date.now()}`;
+        closePicker();
+      });
+      pickerGrid.appendChild(thumb);
+    });
+    pickerModal.hidden = false;
+  }
+
+  pickerModal.addEventListener('click', e => { if (e.target === pickerModal) closePicker(); });
+  document.getElementById('picker-close').addEventListener('click', closePicker);
+
+  // ── Video clip: the site's one video ──
+  const videoModal = document.getElementById('video-modal');
+  const videoCurrent = document.getElementById('video-current');
+  const videoEmpty = document.getElementById('video-empty');
+  const videoError = document.getElementById('video-error');
+  const videoProgress = document.getElementById('video-progress');
+  const videoBar = document.getElementById('video-progress-bar');
+  const videoProgressText = document.getElementById('video-progress-text');
+  const videoInput = document.getElementById('video-input');
+  const videoActions = document.getElementById('video-actions');
+  const videoRemove = document.getElementById('video-remove');
+  const videoReplace = document.getElementById('video-replace');
+  let videoBusy = false;
 
   function videoThumb(itemId) {
     const video = document.createElement('video');
@@ -179,39 +236,6 @@
     video.playsInline = true;
     video.preload = 'metadata';
     return video;
-  }
-
-  // kind: 'image' or 'video'. choose(itemId) saves the pick; itemId is ''
-  // for the "Remove video" button.
-  function openPicker(kind, choose, canRemove = false) {
-    pickerChoose = choose;
-    pickerGrid.innerHTML = '';
-    const rows = Array.from(document.querySelectorAll(`.gallery-item[data-kind="${kind}"]`));
-    pickerTitle.textContent = kind === 'image'
-      ? 'Choose a photo for this section'
-      : 'Choose the video for the Video section';
-    pickerEmpty.textContent = kind === 'image'
-      ? 'No photos uploaded yet. Upload one first.'
-      : 'No videos uploaded yet. Upload one first.';
-    pickerEmpty.hidden = rows.length > 0;
-    pickerNone.hidden = !canRemove;
-    rows.forEach(row => {
-      const thumb = document.createElement('button');
-      thumb.type = 'button';
-      thumb.className = 'picker-thumb';
-      thumb.appendChild(kind === 'image' ? row.querySelector('img').cloneNode() : videoThumb(row.dataset.id));
-      thumb.addEventListener('click', () => pickerChoose && pickerChoose(row.dataset.id));
-      pickerGrid.appendChild(thumb);
-    });
-    pickerModal.hidden = false;
-  }
-
-  pickerNone.addEventListener('click', () => pickerChoose && pickerChoose(''));
-
-  async function post(url, itemId) {
-    const resp = await fetch(url, { method: 'POST', body: new URLSearchParams({ item_id: itemId }) });
-    if (!resp.ok) alert('Failed to update: ' + await resp.text());
-    return resp.ok;
   }
 
   function showClip(itemId) {
@@ -228,27 +252,91 @@
     clipSlot.prepend(media);
   }
 
-  document.querySelectorAll('.preview-slot').forEach(btn => {
-    if (window.READ_ONLY) { btn.disabled = true; return; }
-    if (btn === clipSlot) {
-      btn.addEventListener('click', () => openPicker('video', async itemId => {
-        if (!await post('/gallery/public-video', itemId)) return;
-        showClip(itemId);
-        closePicker();
-      }, Boolean(clipSlot.dataset.itemId)));
-      return;
+  function renderVideoModal() {
+    const itemId = clipSlot.dataset.itemId;
+    videoCurrent.innerHTML = '';
+    if (itemId) {
+      const video = document.createElement('video');
+      video.src = `/gallery/media/${itemId}`;
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = 'metadata';
+      videoCurrent.appendChild(video);
     }
-    btn.addEventListener('click', () => openPicker('image', async itemId => {
-      const slot = btn.dataset.slot;
-      if (!await post(`/gallery/background/${slot}`, itemId)) return;
-      btn.querySelector('img').src = `/gallery/background/${slot}?v=${Date.now()}`;
-      closePicker();
-    }));
+    videoCurrent.hidden = !itemId;
+    videoEmpty.hidden = Boolean(itemId);
+    videoRemove.hidden = !itemId;
+    videoReplace.textContent = itemId ? 'Replace video' : 'Upload video';
+  }
+
+  function openVideoModal() {
+    videoError.hidden = true;
+    renderVideoModal();
+    videoModal.hidden = false;
+  }
+
+  function closeVideoModal() {
+    if (videoBusy) return;
+    videoCurrent.querySelector('video')?.pause();
+    videoModal.hidden = true;
+  }
+
+  function setVideoBusy(busy) {
+    videoBusy = busy;
+    videoActions.hidden = busy;
+    videoProgress.hidden = !busy;
+    document.getElementById('video-close').disabled = busy;
+  }
+
+  videoReplace.addEventListener('click', () => videoInput.click());
+  videoInput.addEventListener('change', async () => {
+    const file = videoInput.files[0];
+    videoInput.value = '';
+    if (!file) return;
+    videoError.hidden = true;
+    videoCurrent.querySelector('video')?.pause();
+    videoBar.value = 0;
+    videoProgressText.textContent = 'Uploading';
+    setVideoBusy(true);
+    try {
+      const xhr = await uploadFile('/gallery/public-video', 'video', file, pct => {
+        videoBar.value = pct;
+        videoProgressText.textContent = pct < 100 ? `Uploading ${pct}%` : 'Saving';
+      });
+      if (xhr.status !== 200) throw new Error(xhr.responseText || 'Upload failed.');
+      showClip(JSON.parse(xhr.responseText).item.id);
+    } catch (err) {
+      videoError.textContent = err.message;
+      videoError.hidden = false;
+    } finally {
+      setVideoBusy(false);
+      renderVideoModal();
+    }
   });
 
-  pickerModal.addEventListener('click', e => {
-    if (e.target === pickerModal) closePicker();
+  videoRemove.addEventListener('click', () => {
+    askConfirm('Remove the video from the site?', 'Remove', async () => {
+      const resp = await fetch('/gallery/public-video/remove', { method: 'POST' });
+      if (!resp.ok) { alert('Failed to remove: ' + await resp.text()); return; }
+      videoCurrent.querySelector('video')?.pause();
+      showClip(null);
+      renderVideoModal();
+    });
   });
-  document.getElementById('picker-cancel').addEventListener('click', closePicker);
+
+  videoModal.addEventListener('click', e => { if (e.target === videoModal) closeVideoModal(); });
+  document.getElementById('video-close').addEventListener('click', closeVideoModal);
+
+  document.querySelectorAll('.preview-slot').forEach(btn => {
+    if (window.READ_ONLY) { btn.disabled = true; return; }
+    btn.addEventListener('click', () => (btn === clipSlot ? openVideoModal() : openPicker(btn)));
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!confirmModal.hidden) closeConfirm();
+    else if (!videoModal.hidden) closeVideoModal();
+    else if (!pickerModal.hidden) closePicker();
+  });
 </script>
 {% endblock %}
