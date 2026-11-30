@@ -4,6 +4,7 @@ import mimetypes
 import os
 import re
 import secrets
+import unicodedata
 from datetime import date
 from pathlib import Path
 from urllib.parse import quote
@@ -131,11 +132,20 @@ async def login_form(request: Request):
     return templates.TemplateResponse(request, "login.html", {"error": None})
 
 
+def _password_matches(given: str, valid: str) -> bool:
+    """Constant time compare that copes with æøå: compare_digest refuses
+    non-ASCII str, so compare UTF-8 bytes. NFC first, because some
+    keyboards type å as a + a combining ring."""
+    def norm(text: str) -> bytes:
+        return unicodedata.normalize("NFC", text).encode("utf-8")
+    return secrets.compare_digest(norm(given), norm(valid))
+
+
 @app.post("/login")
 async def login(request: Request, password: str = Form(...)):
-    if any(secrets.compare_digest(password, valid) for valid in VALID_PASSWORDS):
+    if any(_password_matches(password, valid) for valid in VALID_PASSWORDS):
         role = "band"
-    elif any(secrets.compare_digest(password, valid) for valid in GUEST_PASSWORDS):
+    elif any(_password_matches(password, valid) for valid in GUEST_PASSWORDS):
         role = "guest"
     else:
         role = None
