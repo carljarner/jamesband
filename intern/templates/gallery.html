@@ -81,9 +81,9 @@
       <span class="muted" id="video-progress-text">Uploading</span>
     </div>
     <input type="file" id="video-input" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" hidden />
-    <div class="modal-actions" id="video-actions">
-      <button type="button" id="video-remove" class="danger">Remove video</button>
-      <button type="button" id="video-replace">Replace video</button>
+    <div class="modal-actions video-actions" id="video-actions">
+      <button type="button" id="video-remove" class="danger">Remove</button>
+      <button type="button" id="video-replace">Replace</button>
     </div>
   </div>
 </div>
@@ -266,7 +266,7 @@
     videoCurrent.hidden = !itemId;
     videoEmpty.hidden = Boolean(itemId);
     videoRemove.hidden = !itemId;
-    videoReplace.textContent = itemId ? 'Replace video' : 'Upload video';
+    videoReplace.textContent = itemId ? 'Replace' : 'Upload';
   }
 
   function openVideoModal() {
