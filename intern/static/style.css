@@ -1557,7 +1557,9 @@ table.setlist-table tr.setlist-break-row:hover .setlist-break-cell__delete { opa
   position: absolute;
   top: calc(100% + 4px);
   right: 0;
-  left: 0;
+  /* At least the button's width, and wide enough that no item wraps. */
+  min-width: 100%;
+  width: max-content;
   z-index: 200;
   display: flex;
   flex-direction: column;
@@ -1575,6 +1577,7 @@ table.setlist-table tr.setlist-break-row:hover .setlist-break-cell__delete { opa
   padding: 0.45rem 0.6rem;
   font-size: 0.75rem;
   text-align: left;
+  white-space: nowrap;
 }
 
 /* Custom sits below the fixed options, set apart by a rule. */
@@ -1589,10 +1592,9 @@ table.setlist-table tr.setlist-break-row:hover .setlist-break-cell__delete { opa
 }
 .leadsheets-menu > button[hidden] { display: none; }
 
-/* Custom lead sheets modal: a scrolling list of songs, each with a pick
-   box and a singer toggle. */
-.modal-box--custom { max-width: 720px; display: flex; flex-direction: column; max-height: calc(100vh - 4rem); }
-.modal-box .custom-heading { margin: 0 0 0.75rem; font-weight: 600; }
+/* Custom lead sheets modal: a scrolling list of songs to pick from. */
+.modal-box--custom { position: relative; max-width: 480px; display: flex; flex-direction: column; max-height: calc(100vh - 4rem); box-sizing: border-box; }
+.modal-box .custom-heading { margin: 0 2.5rem 0.75rem 0; font-weight: 600; }
 .custom-list {
   list-style: none;
   margin: 0 0 1.25rem;
@@ -1603,16 +1605,13 @@ table.setlist-table tr.setlist-break-row:hover .setlist-break-cell__delete { opa
   gap: 0.3rem;
 }
 .custom-row {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.3rem 0.6rem;
   border: 1px solid rgba(255,255,255,0.08);
   border-radius: var(--radius);
   background: var(--surface-alt);
 }
-.custom-row__pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+.custom-row__pick { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.6rem; cursor: pointer; }
 .custom-row__title {
+  min-width: 0;
   font-family: 'Bebas Neue', sans-serif;
   letter-spacing: 0.03em;
   font-size: 0.85rem;
@@ -1620,14 +1619,16 @@ table.setlist-table tr.setlist-break-row:hover .setlist-break-cell__delete { opa
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.custom-row .singer-toggle { flex: 0 0 150px; }
-.custom-row__transposed { flex: 0 0 110px; font-size: 0.8rem; color: var(--text-dim); white-space: nowrap; }
-.custom-row.is-off .custom-row__title,
-.custom-row.is-off .singer-toggle,
-.custom-row.is-off .custom-row__transposed { opacity: 0.4; }
-/* The two PDF buttons sit in either corner, the same width. */
+.custom-row.is-off .custom-row__title { opacity: 0.4; }
+/* The two PDF buttons split the row, each on one line. */
 .modal-box--custom .custom-actions { justify-content: space-between; }
-.modal-box--custom .custom-actions > button { width: 11rem; }
+.modal-box--custom .custom-actions > button {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 0.5rem;
+  font-size: 0.62rem;
+  white-space: nowrap;
+}
 
 .gig-songs-view__delete {
   display: block;
