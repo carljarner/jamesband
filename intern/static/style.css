@@ -480,9 +480,6 @@ ul.songs li {
 .video-current { margin-bottom: 1.25rem; }
 .modal-box p.video-error { margin: 0 0 1rem; }
 #video-modal .upload-progress { margin-top: 0; }
-/* Remove in the left corner, Replace in the right; Upload alone sits right. */
-.modal-actions.video-actions { justify-content: flex-start; }
-#video-replace { margin-left: auto; }
 #video-modal [hidden],
 .gallery-upload [hidden] { display: none; }
 
@@ -718,7 +715,6 @@ table.repertoire button.row-delete:hover {
 .modal-box p { margin: 0 0 1.25rem; }
 .modal-box--centered { max-width: 380px; }
 .modal-box--centered p { text-align: center; font-weight: 600; }
-.modal-box--centered .modal-actions { justify-content: center; }
 .modal-box--wide { max-width: 540px; }
 /* Delete confirmations: as wide as the question on one line (at least
    260px), wrapping only if that's wider than the screen. */
@@ -735,7 +731,6 @@ table.repertoire button.row-delete:hover {
 .modal-box--import { max-width: 460px; display: flex; flex-direction: column; max-height: calc(100vh - 4rem); }
 .modal-box--import .import-heading { font-weight: 600; margin-bottom: 0.75rem; text-align: center; }
 .modal-box--import .import-status { text-align: center; }
-.modal-box--import .modal-actions { justify-content: center; }
 .modal-box .import-search { width: 100%; box-sizing: border-box; border-radius: var(--radius); margin-bottom: 0.75rem; }
 .modal-box .import-status { margin: 0 0 1rem; font-weight: 400; }
 /* A fixed height with room for about five cards; longer lists scroll. */
@@ -781,11 +776,22 @@ table.repertoire button.row-delete:hover {
 .modal-box--centered p.confirm-detail { font-weight: 400; margin-top: -0.75rem; max-width: 320px; margin-inline: auto; }
 .modal-box .save-status { display: block; }
 
+/* Modal buttons: one sits bottom right, two take either corner, and
+   three take both corners with the middle one centered. Hidden buttons
+   don't count. */
 .modal-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
   gap: 0.6rem;
 }
+.modal-actions > :not([hidden]):not(:has(~ :not([hidden]))) { margin-left: auto; }
+.modal-actions:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  justify-items: start;
+}
+.modal-actions > :not([hidden]) ~ :not([hidden]):has(~ :not([hidden])) { justify-self: center; }
 
 button.danger { border-color: var(--accent); color: var(--accent); }
 button.danger:hover { background: var(--accent); color: #12130f; }
