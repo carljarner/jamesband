@@ -174,6 +174,7 @@ async def setlist_editor_page(request: Request, gig_id: str):
             "repertoire_songs_json": json.dumps(repertoire.list_songs()),
             "setlist_songs_json": json.dumps(gig["songs"]),
             "new_songs_json": json.dumps(leadsheets.upcoming_new_songs()),
+            "last_singers_json": json.dumps(setlists.last_singers(gig_id)).replace("</", "<\\/"),
             "lyrics_index_json": json.dumps(_lyrics_index()).replace("</", "<\\/"),
         },
     )

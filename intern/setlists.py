@@ -137,3 +137,28 @@ def add_to_repertoire(setlist_id: str) -> dict:
 
 def _fold(title) -> str:
     return str(title or "").strip().casefold()
+
+
+def last_singers(setlist_id: str) -> dict:
+    """Who sang each song at the latest gig before this one that had it, so
+    a song added to this setlist starts with that singer. Keyed by
+    repertoire id, and by folded title for songs not in the repertoire."""
+    setlists_all = list_setlists()
+    target = next((s for s in setlists_all if s["id"] == setlist_id), None)
+    if target is None:
+        raise KeyError(setlist_id)
+    by_song, by_title = {}, {}
+    # list_setlists is newest first, so the first singer seen is the latest.
+    for gig in setlists_all:
+        if gig is target or gig["date"] > target["date"]:
+            continue
+        for row in gig.get("songs", []):
+            singer = row.get("singer")
+            if row.get("type") == "break" or not singer:
+                continue
+            if row.get("repertoire_id"):
+                by_song.setdefault(row["repertoire_id"], singer)
+            title = _fold(row.get("title"))
+            if title:
+                by_title.setdefault(title, singer)
+    return {"by_song": by_song, "by_title": by_title}

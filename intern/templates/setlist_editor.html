@@ -84,6 +84,7 @@
   const repertoireSongs = {{ repertoire_songs_json|safe }};
   const initialSongs = {{ setlist_songs_json|safe }};
   const upcomingNewSongs = {{ new_songs_json|safe }};
+  const lastSingers = {{ last_singers_json|safe }};
   const gigId = "{{ setlist.id }}";
   const lyricsIndex = {{ lyrics_index_json|safe }};
 
@@ -189,9 +190,13 @@
     return new Set(songs.filter(s => s.repertoire_id).map(s => s.repertoire_id));
   }
 
-  // Duet transposition (if noted) wins; else whichever of Signe/Jonas has one;
-  // if both (or neither) have one, Signe is the tie-break default.
+  // Whoever sang it at the latest earlier gig. A song never sung before:
+  // duet transposition (if noted) wins; else whichever of Signe/Jonas has
+  // one; if both (or neither) have one, Signe is the tie-break default.
   function pickDefaultSinger(song) {
+    const last = (song.repertoire_id && lastSingers.by_song[song.repertoire_id])
+      || lastSingers.by_title[String(song.title || '').trim().toLowerCase()];
+    if (last) return last;
     if (song.duet != null) return 'duet';
     const hasSigne = song.signe != null;
     const hasJonas = song.jonas != null;
