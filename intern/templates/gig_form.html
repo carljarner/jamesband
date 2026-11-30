@@ -158,9 +158,9 @@
 
 <div id="confirm-modal" class="modal-overlay" hidden>
   <div class="modal-box modal-box--centered modal-box--confirm" role="dialog" aria-labelledby="confirm-text">
-    <button type="button" class="modal-close" aria-label="Close">&times;</button>
     <p id="confirm-text">Delete &quot;{{ (setlist.venue or "Untitled gig") if setlist else "" }}&quot;?</p>
     <div class="modal-actions">
+      <button type="button" class="btn-small modal-cancel">Cancel</button>
       <button type="button" id="confirm-ok" class="danger btn-small">Delete</button>
     </div>
   </div>

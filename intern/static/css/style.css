@@ -8,7 +8,9 @@
   --accent-2: #4fd7d1;
   --break: #5d7fb0;
   --radius: 10px;
+  /* Small corners: every text field (textarea too), and compact buttons. */
   --radius-sm: 6px;
+  --radius-pill: 100px;
   /* Near-black: text on a filled accent button, and the toast. */
   --ink: #12130f;
   /* Hairlines on the dark ground, faintest to strongest: table rows, boxes
@@ -131,7 +133,7 @@ input[type="file"] {
   background: var(--surface-alt);
   border: 1px solid var(--line-strong);
   color: var(--text);
-  border-radius: 100px;
+  border-radius: var(--radius-sm);
   padding: 0.5rem 0.9rem;
   font-size: 0.95rem;
 }
@@ -603,7 +605,8 @@ table.repertoire button.row-delete:hover {
 .modal-overlay[hidden] { display: none; }
 
 /* Every modal closes on the x in its top right corner (.modal-close), on
-   Escape and on a click outside it (static/ui.js). */
+   Escape and on a click outside it (static/js/ui.js). Delete confirmations
+   have Cancel in the bottom left instead of the x. */
 .modal-box {
   position: relative;
   background: var(--surface);
@@ -633,7 +636,7 @@ table.repertoire button.row-delete:hover {
 /* Lead sheets "+": pick leadsheets.dk sheets to import. */
 .modal-box--import { max-width: 460px; display: flex; flex-direction: column; max-height: calc(100vh - 4rem); }
 .modal-box--import .import-status { text-align: center; }
-.modal-box .import-search { width: 100%; box-sizing: border-box; border-radius: var(--radius); margin-bottom: 0.75rem; }
+.modal-box .import-search { width: 100%; box-sizing: border-box; margin-bottom: 0.75rem; }
 .modal-box .import-status { margin: 0 0 1rem; font-weight: 400; }
 /* A fixed height with room for about five cards; longer lists scroll. */
 .import-list {
@@ -665,8 +668,8 @@ table.repertoire button.row-delete:hover {
 .import-card:hover { background: var(--surface-alt); color: var(--text); border-color: var(--accent-2); }
 .import-card.is-picked,
 .import-card.is-picked:hover {
-  border-color: var(--accent);
-  background: rgba(255,90,78,0.14);
+  border-color: var(--accent-2);
+  background: var(--accent-2-soft);
 }
 .import-card__title {
   display: block;
@@ -870,7 +873,7 @@ textarea {
   background: var(--surface-alt);
   border: 1px solid var(--line-strong);
   color: var(--text);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   padding: 0.6rem 0.9rem;
   font-size: 0.95rem;
   font-family: inherit;
@@ -991,7 +994,7 @@ textarea:focus {
 
 .date-picker__day:hover { background: var(--surface-alt); border-color: var(--line-strong); }
 .date-picker__day.is-today { color: var(--accent-2); }
-.date-picker__day.is-selected { border-color: var(--accent); background: var(--accent-soft); }
+.date-picker__day.is-selected { border-color: var(--accent-2); background: var(--accent-2-soft); }
 
 /* ---------- Setlist builder ---------- */
 .setlist-top-columns {
@@ -1081,10 +1084,8 @@ input.top-box__search {
   width: 130px;
   padding: 0.3rem 0.75rem;
   font-size: 0.8rem;
-  border-radius: var(--radius-sm);
 }
 
-.gig-details-box input[type="text"] { border-radius: var(--radius-sm); }
 
 /* Date and start time share the top row. */
 .gig-when { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem; gap: 0.75rem; }
@@ -1106,7 +1107,7 @@ input.top-box__search {
   flex: 1;
   min-width: 0;
   border: none;
-  border-radius: 6px 0 0 6px;
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
   background: transparent;
   padding: 0.5rem 0 0.5rem 0.9rem;
   font-family: inherit;
@@ -1117,7 +1118,7 @@ input.top-box__search {
   flex-shrink: 0;
   padding: 0 0.7rem;
   border: none;
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   background: none;
   color: var(--text-dim);
 }
@@ -1154,7 +1155,7 @@ input.top-box__search {
   letter-spacing: normal;
 }
 .time-field__row:hover { background: var(--surface-alt); color: var(--text); }
-.time-field__row.is-selected { border-color: var(--accent); background: var(--accent-soft); }
+.time-field__row.is-selected { border-color: var(--accent-2); background: var(--accent-2-soft); }
 .time-field__clear {
   flex-shrink: 0;
   margin-bottom: 0.3rem;
@@ -1578,7 +1579,6 @@ table.gig-songs-table .singer-btn { cursor: default; pointer-events: none; }
   grid-column: 2;
   width: 100%;
   box-sizing: border-box;
-  border-radius: var(--radius);
 }
 
 .card.library-card[hidden] { display: none; }
@@ -1743,7 +1743,7 @@ button.library-card__link:hover { background: none; color: inherit; }
   border-radius: 4px;
 }
 .song-pick__item:hover:not(:disabled) { border-color: var(--accent-2); background: var(--accent-2-soft); color: var(--text); }
-.song-pick__item.is-on { border-color: var(--accent); background: rgba(255,90,78,0.16); }
+.song-pick__item.is-on { border-color: var(--accent-2); background: rgba(79,215,209,0.18); }
 .song-pick__item.is-on::after { content: ' ✓'; }
 .song-pick__item.is-taken { color: var(--text-dim); text-decoration: line-through; opacity: 0.55; cursor: default; }
 .link-status { margin-top: 0.35rem; }
@@ -2076,7 +2076,7 @@ button.library-card__link:hover { background: none; color: inherit; }
   color: var(--text-dim);
 }
 
-.rhythm-menu-item--on { border-color: var(--accent); background: rgba(255,90,78,0.16); }
+.rhythm-menu-item--on { border-color: var(--accent-2); background: rgba(79,215,209,0.18); }
 
 .rhythm-menu-icon { display: block; overflow: visible; pointer-events: none; }
 .rhythm-menu-icon .el-artic-line { stroke: var(--text); }
@@ -2186,7 +2186,7 @@ button.library-card__link:hover { background: none; color: inherit; }
 }
 .eb-btn:hover { background: rgba(79,215,209,0.18); color: var(--text); border-color: var(--accent-2); }
 .eb-btn--step { padding: 0.15rem 0.4rem; line-height: 1; }
-.eb-btn--on, .eb-btn--on:hover { border-color: var(--accent); background: rgba(255,90,78,0.16); }
+.eb-btn--on, .eb-btn--on:hover { border-color: var(--accent-2); background: rgba(79,215,209,0.18); }
 .eb-btn:disabled, .eb-btn:disabled:hover {
   opacity: 0.4;
   cursor: default;
@@ -2657,7 +2657,7 @@ body.lead-viewer .tr-acc .eb-btn { width: 40px; padding: 0; font-size: 1.1rem; }
   background: var(--ink);
   color: var(--text);
   padding: 0.7rem 1.5rem;
-  border-radius: 100px;
+  border-radius: var(--radius-pill);
   font-size: 0.9rem;
   box-shadow: 0 10px 30px rgba(0,0,0,0.5);
   opacity: 0;
@@ -3098,7 +3098,7 @@ body.read-only select.lyrics-key-select:disabled:hover { background: transparent
 /* Lyrics page: import from the Google Doc. */
 .modal-box--lyrics-import { max-width: 760px; }
 .lyrics-import-read { display: flex; flex-direction: row; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
-.modal-box .lyrics-import-read input { flex: 1; width: auto; min-width: 0; margin: 0; border-radius: var(--radius); }
+.modal-box .lyrics-import-read input { flex: 1; width: auto; min-width: 0; margin: 0; }
 .lyrics-import-read button { flex: none; }
 .lyrics-import-all { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.4rem 0.8rem; font-size: 0.8rem; color: var(--text-dim); }
 .lyrics-import-all[hidden] { display: none; }

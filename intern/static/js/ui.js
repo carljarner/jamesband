@@ -1,7 +1,8 @@
 /* Shared page bits, loaded on every page (base.html).
  *
  * Modals: every .modal-overlay closes on its × (.modal-close), on Escape
- * (the topmost open one) and on a click outside its box. A page that needs
+ * (the topmost open one) and on a click outside its box. Delete
+ * confirmations have a Cancel button (.modal-cancel) instead of the ×. A page that needs
  * to know listens for 'modal:closed' on the overlay; one that must stay
  * open for now (an upload in progress) cancels 'modal:close'. An overlay
  * with data-manual-close handles all of this itself.
@@ -28,7 +29,7 @@
     downOnOverlay = managed(e.target) ? e.target : null;
   });
   document.addEventListener('click', e => {
-    const close = e.target.closest('.modal-close');
+    const close = e.target.closest('.modal-close, .modal-cancel');
     if (close) {
       const modal = close.closest('.modal-overlay');
       if (managed(modal)) closeModal(modal);
