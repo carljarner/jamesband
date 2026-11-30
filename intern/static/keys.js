@@ -8,7 +8,8 @@
   const MINOR_KEYS = ['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm'];
   const KEYS = MAJOR_KEYS.concat(MINOR_KEYS);
   const OFFSETS = [];
-  for (let n = -6; n <= 6; n++) OFFSETS.push(n);
+  // Highest first, so the menu reads +3 at the top down to -3 at the bottom.
+  for (let n = 6; n >= -6; n--) OFFSETS.push(n);
 
   function transposeKey(key, semitones) {
     if (!key) return '';
