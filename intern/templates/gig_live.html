@@ -45,7 +45,7 @@
 {% block scripts %}
 <script>
   window.LEADSHEET_BUNDLE_PAGE = true;
-  const plan = {{ plan_json|safe }};
+  const plan = {{ plan|tojson }};
   const initialSheet = plan.pages.length ? plan.pages[0].sheet : { title: '', elements: [] };
   const leadsheetId = '';
 </script>

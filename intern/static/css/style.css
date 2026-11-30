@@ -3137,7 +3137,7 @@ body.read-only select.lyrics-key-select:disabled:hover { background: transparent
 .lyrics-import-row.is-done { opacity: 0.55; }
 
 /* ---------- View only login (substitutes) ----------
-   body.read-only is set for guest logins (see is_read_only in app.py).
+   body.read-only is set for guest logins (see is_read_only in web.py).
    Edit controls carry .band-only and stay in the page for the scripts
    that look them up, just hidden. The server refuses every change anyway. */
 body.read-only .band-only { display: none !important; }

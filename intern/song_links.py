@@ -12,12 +12,9 @@ connection made by title matching rather than picked by hand.
 
 from typing import Callable
 
+import gigs
+import keys
 import repertoire
-import setlists
-
-
-def fold(title) -> str:
-    return str(title or "").strip().casefold()
 
 
 def upcoming_new_songs() -> list[dict]:
@@ -27,14 +24,14 @@ def upcoming_new_songs() -> list[dict]:
     Each carries the song fields of its soonest row, so it can be copied
     onto another setlist: [{title, artist, year, key, signe, jonas, duet,
     indstilling, gigs: [{id, date, venue}]}]."""
-    upcoming, _ = setlists.split_upcoming_past(setlists.list_setlists())
-    known = {fold(song.get("title")) for song in repertoire.list_songs()}
+    upcoming, _ = gigs.split_upcoming_past(gigs.list_gigs())
+    known = {keys.fold(song.get("title")) for song in repertoire.list_songs()}
     by_title: dict[str, dict] = {}
     for gig in upcoming:
         for row in gig.get("songs", []):
             if row.get("type") != "song" or row.get("repertoire_id"):
                 continue
-            folded = fold(row.get("title"))
+            folded = keys.fold(row.get("title"))
             if not folded or folded in known:
                 continue
             entry = by_title.get(folded)
@@ -57,7 +54,7 @@ def links(docs: list[dict]) -> dict[str, dict]:
 
 def new_song_links(docs: list[dict]) -> dict[str, dict]:
     """{folded new-song title: its doc} for every doc connected to one."""
-    return {fold(d["new_song"]): d for d in docs if d.get("new_song")}
+    return {keys.fold(d["new_song"]): d for d in docs if d.get("new_song")}
 
 
 def row_finder(docs: list[dict]) -> Callable[[dict], dict | None]:
@@ -66,12 +63,12 @@ def row_finder(docs: list[dict]) -> Callable[[dict], dict | None]:
     connected to that new song, or else one with the same title."""
     by_song = links(docs)
     by_new = new_song_links(docs)
-    by_title = {fold(d["title"]): d for d in docs}
+    by_title = {keys.fold(d["title"]): d for d in docs}
 
     def find(row: dict) -> dict | None:
         if row.get("repertoire_id"):
             return by_song.get(row["repertoire_id"])
-        folded = fold(row.get("title"))
+        folded = keys.fold(row.get("title"))
         return by_new.get(folded) or by_title.get(folded)
 
     return find
@@ -91,7 +88,7 @@ def apply_link(
         other = links(docs).get(repertoire_id)
         new_song = None
     elif new_song:
-        other = new_song_links(docs).get(fold(new_song))
+        other = new_song_links(docs).get(keys.fold(new_song))
     else:
         other = None
     if other and other["id"] != doc["id"]:
@@ -111,7 +108,7 @@ def _find_match(title: str, candidates: list[dict], all_titles: list[str]) -> di
     that's unambiguous both ways -- one candidate song, and no other
     unconnected doc that would match it too."""
     folded = title.casefold()
-    exact = [song for song in candidates if song["title"].strip().casefold() == folded]
+    exact = [song for song in candidates if keys.fold(song["title"]) == folded]
     if len(exact) == 1:
         return exact[0]
 
@@ -140,7 +137,7 @@ def auto_link(docs: list[dict], save: Callable[[dict], None]) -> None:
     for doc in docs:
         if not doc.get("new_song"):
             continue
-        song = next((s for s in free_songs if fold(s["title"]) == fold(doc["new_song"])), None)
+        song = next((s for s in free_songs if keys.fold(s["title"]) == keys.fold(doc["new_song"])), None)
         if song is None:
             continue
         doc["repertoire_id"] = song["id"]
@@ -151,8 +148,8 @@ def auto_link(docs: list[dict], save: Callable[[dict], None]) -> None:
     undecided = [d for d in docs if "repertoire_id" not in d]
     if not undecided:
         return
-    taken_new = {fold(d["new_song"]) for d in docs if d.get("new_song")}
-    free_new = [song for song in upcoming_new_songs() if fold(song["title"]) not in taken_new]
+    taken_new = {keys.fold(d["new_song"]) for d in docs if d.get("new_song")}
+    free_new = [song for song in upcoming_new_songs() if keys.fold(song["title"]) not in taken_new]
     undecided_titles = [d["title"] for d in undecided]
     for doc in undecided:
         song = _find_match(doc["title"], free_songs, undecided_titles)
@@ -168,3 +165,49 @@ def auto_link(docs: list[dict], save: Callable[[dict], None]) -> None:
             free_new.remove(song)
         doc["link_auto"] = True
         save(doc)
+
+
+def library_sections(docs: list[dict]) -> dict:
+    """The Lead sheets and Lyrics pages' sections, for `docs` (all lead
+    sheets, or all lyrics): upcoming new songs and repertoire songs, each
+    with its doc (if any), plus the docs not connected to a song shown
+    elsewhere."""
+    by_song, by_new = links(docs), new_song_links(docs)
+    songs = repertoire.list_songs()
+    new_songs = [dict(song, doc=by_new.get(keys.fold(song["title"]))) for song in upcoming_new_songs()]
+    shown = {d["id"] for d in by_song.values()} | {s["doc"]["id"] for s in new_songs if s["doc"]}
+    return {
+        "new_songs": new_songs,
+        "upcoming_gigs": gigs.split_upcoming_past(gigs.list_gigs())[0],
+        "with_doc": [dict(song, doc=by_song[song["id"]]) for song in songs if song["id"] in by_song],
+        "missing": [song for song in songs if song["id"] not in by_song],
+        "unlinked": [d for d in docs if d["id"] not in shown],
+    }
+
+
+def song_choices(docs: list[dict]) -> dict:
+    """The songs a sheet's or lyrics' Song picker offers (upcoming new
+    songs and the repertoire), each with the doc among `docs` it's already
+    connected to, if any."""
+    by_song, by_new = links(docs), new_song_links(docs)
+
+    def doc_of(doc):
+        return {"sheet_id": doc["id"], "sheet_title": doc["title"]} if doc else {"sheet_id": None, "sheet_title": None}
+
+    return {
+        "new_songs": [
+            {"title": song["title"], "artist": song["artist"], "key": song.get("key") or "",
+             **doc_of(by_new.get(keys.fold(song["title"])))}
+            for song in upcoming_new_songs()
+        ],
+        "repertoire": [
+            {
+                "id": song["id"],
+                "title": song["title"],
+                "artist": song.get("artist", ""),
+                "key": song.get("key", ""),
+                **doc_of(by_song.get(song["id"])),
+            }
+            for song in repertoire.list_songs()
+        ],
+    }

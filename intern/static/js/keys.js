@@ -1,5 +1,5 @@
 /* Song keys and singer transpositions, shared by the repertoire page and the
- * setlist editor. Mirrors the key helpers in chords.py: a song's key is one
+ * setlist editor. Mirrors the key helpers in keys.py: a song's key is one
  * of 24 fixed spellings, and each singer's transposition is a whole number
  * of half-steps from it (-6..+6, 0 = original, null = not set).
  */
@@ -23,7 +23,7 @@
   // Stored in half-steps but shown in whole tones, the way the singers say
   // it: +1 half-step reads "+0.5 (C#m)", -2 "-1 (Eb)", 0 "Original (F)";
   // without the parenthesis when the song has no key. Same text as
-  // chords.offset_label.
+  // keys.offset_label.
   function offsetLabel(offset, key) {
     if (offset === null || offset === undefined || offset === '') return '';
     const n = Number(offset);

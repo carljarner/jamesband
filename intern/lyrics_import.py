@@ -1,7 +1,7 @@
 """Importing lyrics from the band's old Google Doc, where every song sits
 one after another under a big heading like "Treasure (Bbm)".
 
-The doc is read through its HTML export (see setlist.fetch_doc_export), so
+The doc is read through its HTML export (see google_docs.fetch_html), so
 no Google credentials are needed. parse() turns it into one entry per song
 in the block format lyrics.py stores; match() suggests the repertoire song
 (or upcoming new song) each one belongs to. The Lyrics page shows that as a
@@ -13,9 +13,9 @@ import difflib
 import re
 from html.parser import HTMLParser
 
-import chords
+import keys
 import data_store
-import setlist
+import google_docs
 
 CONFIG_PATH = "lyrics_import.json"
 # The band's lyrics doc, filled in until another link has been used.
@@ -45,8 +45,8 @@ def set_doc_url(url: str) -> None:
 
 
 def fetch_doc_html(doc_url: str) -> str:
-    doc_id = setlist.extract_doc_id(doc_url)
-    return setlist.fetch_doc_export(doc_id, "html").decode("utf-8", errors="replace")
+    """Raises google_docs.GoogleDocError when the doc can't be read."""
+    return google_docs.fetch_html(doc_url)
 
 
 # ── Reading the HTML export ────────────────────────────────────────────
@@ -146,7 +146,7 @@ def _text_color(style: dict) -> str | None:
 
 def _read_key(token: str) -> str:
     """A key as written in a heading ("Bbm", "fm", "Hm" -- H is B) in
-    chords.KEYS spelling, or "" when it isn't one."""
+    keys.KEYS spelling, or "" when it isn't one."""
     token = token.strip()
     if not token:
         return ""
@@ -154,7 +154,7 @@ def _read_key(token: str) -> str:
     if token[0] == "H":
         token = "B" + token[1:]
     try:
-        return chords.clean_key(token)
+        return keys.clean_key(token)
     except ValueError:
         return ""
 

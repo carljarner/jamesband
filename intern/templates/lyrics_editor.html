@@ -57,7 +57,7 @@
       <div id="lyrics-song-list" class="song-pick__list" role="listbox" aria-label="Song" hidden></div>
       <div id="lyrics-song-hint" class="eb-hint link-status is-unlinked" hidden>Not connected to a song, so gigs won't find these lyrics.</div>
     </div>
-    {# The song's links, from its lead sheet (see _lyrics_practice_links). #}
+    {# The song's links, from its lead sheet (see _practice_links in routes/lyrics.py). #}
     {% if practice_links %}
     <div class="edit-box practice-box lyrics-links">
       <div class="eb-head"><span class="eb-head-title">Links</span></div>
@@ -85,8 +85,8 @@
 
 {% block scripts %}
 <script>
-  const initialDoc = {{ doc_json|safe }};
-  const songChoicesData = {{ song_choices_json|safe }};
+  const initialDoc = {{ doc|tojson }};
+  const songChoicesData = {{ song_choices|tojson }};
 </script>
 <script src="/static/js/keys.js?v={{ static_version }}"></script>
 <script src="/static/js/lyrics-render.js?v={{ static_version }}"></script>

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}{{ (setlist.venue or "Untitled gig") if setlist else "New gig" }}{% endblock %}
+{% block title %}{{ (gig.venue or "Untitled gig") if gig else "New gig" }}{% endblock %}
 {% block container_class %}container--full{% endblock %}
 {% block content %}
-<h1>{{ (setlist.venue or "Untitled gig") if setlist else "New gig" }}</h1>
+<h1>{{ (gig.venue or "Untitled gig") if gig else "New gig" }}</h1>
 
-<form method="post" action="{{ ('/gigs/' + setlist.id) if setlist else '/gigs' }}" id="gig-form">
+<form method="post" action="{{ ('/gigs/' + gig.id) if gig else '/gigs' }}" id="gig-form">
   <div class="gig-layout">
     <div class="gig-left">
       <div class="top-box gig-details-box gig-details-box--standalone">
@@ -16,7 +16,7 @@
               <button type="button" class="date-picker__trigger" id="date-trigger"{% if read_only %} disabled{% endif %}>
                 <span id="date-display" class="muted">Select a date</span>
               </button>
-              <input type="hidden" name="date" id="date-input" value="{{ setlist.date if setlist else '' }}" />
+              <input type="hidden" name="date" id="date-input" value="{{ gig.date if gig else '' }}" />
               <div class="date-picker__panel" id="date-panel" hidden>
                 <div class="date-picker__header">
                   <button type="button" class="date-picker__nav" id="date-prev" aria-label="Previous month">&lsaquo;</button>
@@ -33,8 +33,8 @@
           <label class="field">
             <span>Start</span>
             <div class="time-field" id="time-field">
-              <input type="text" class="time-field__input" id="time-text" placeholder="hh:mm" inputmode="numeric" autocomplete="off"{% if read_only %} readonly{% endif %} value="{{ setlist.start_time if setlist and setlist.start_time else '' }}" />
-              <input type="hidden" name="start_time" id="time-input" value="{{ setlist.start_time if setlist and setlist.start_time else '' }}" />
+              <input type="text" class="time-field__input" id="time-text" placeholder="hh:mm" inputmode="numeric" autocomplete="off"{% if read_only %} readonly{% endif %} value="{{ gig.start_time if gig and gig.start_time else '' }}" />
+              <input type="hidden" name="start_time" id="time-input" value="{{ gig.start_time if gig and gig.start_time else '' }}" />
               <button type="button" class="time-field__toggle" id="time-toggle" aria-label="Pick a time" aria-haspopup="listbox" aria-expanded="false"{% if read_only %} disabled{% endif %}>
                 <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.8 1.6"/></svg>
               </button>
@@ -47,23 +47,23 @@
         </div>
         <label class="field">
           <span>Venue</span>
-          <input type="text" name="venue" value="{{ setlist.venue if setlist else '' }}" placeholder="e.g. Smith wedding"{% if read_only %} readonly{% endif %} />
+          <input type="text" name="venue" value="{{ gig.venue if gig else '' }}" placeholder="e.g. Smith wedding"{% if read_only %} readonly{% endif %} />
         </label>
         <label class="field">
           <span>Lineup</span>
-          <input type="text" name="lineup" value="{{ setlist.lineup if setlist else '' }}" placeholder="Who played"{% if read_only %} readonly{% endif %} />
+          <input type="text" name="lineup" value="{{ gig.lineup if gig else '' }}" placeholder="Who played"{% if read_only %} readonly{% endif %} />
         </label>
         <label class="field field--grow">
           <span>Notes</span>
-          <textarea name="notes" placeholder="Notes"{% if read_only %} readonly{% endif %}>{{ setlist.notes if setlist else '' }}</textarea>
+          <textarea name="notes" placeholder="Notes"{% if read_only %} readonly{% endif %}>{{ gig.notes if gig else '' }}</textarea>
         </label>
       </div>
 
       <div class="gig-actions-row">
-        <a id="lyrics-link" class="button-link" href="{{ ('/gigs/' + setlist.id + '/lyrics') if setlist else '' }}" {% if not setlist %}hidden{% endif %}>Lyrics</a>
-        <a id="live-link" class="button-link" href="{{ ('/gigs/' + setlist.id + '/live') if setlist else '' }}" {% if not setlist %}hidden{% endif %}>Live mode</a>
-        <div class="leadsheets-menu-wrap" id="leadsheets-wrap" {% if not setlist %}hidden{% endif %}>
-          <a id="leadsheets-link" class="button-link" href="{{ ('/gigs/' + setlist.id + '/leadsheets') if setlist else '' }}" aria-haspopup="menu" aria-expanded="false">Lead sheets</a>
+        <a id="lyrics-link" class="button-link" href="{{ ('/gigs/' + gig.id + '/lyrics') if gig else '' }}" {% if not gig %}hidden{% endif %}>Lyrics</a>
+        <a id="live-link" class="button-link" href="{{ ('/gigs/' + gig.id + '/live') if gig else '' }}" {% if not gig %}hidden{% endif %}>Live mode</a>
+        <div class="leadsheets-menu-wrap" id="leadsheets-wrap" {% if not gig %}hidden{% endif %}>
+          <a id="leadsheets-link" class="button-link" href="{{ ('/gigs/' + gig.id + '/leadsheets') if gig else '' }}" aria-haspopup="menu" aria-expanded="false">Lead sheets</a>
           <div id="leadsheets-menu" class="leadsheets-menu" role="menu" hidden>
             <button type="button" role="menuitem" data-mode="original">Original keys</button>
             <button type="button" role="menuitem" data-mode="transposed">Transposed keys</button>
@@ -72,16 +72,16 @@
           </div>
         </div>
       </div>
-      <span id="save-status" class="save-status band-only">{{ '' if setlist else 'Pick a date to save' }}</span>
+      <span id="save-status" class="save-status band-only">{{ '' if gig else 'Pick a date to save' }}</span>
     </div>
 
     <div class="gig-right">
       <div class="gig-songs-view">
         <div class="top-box__header">
           <h2>Setlist</h2>
-          <a id="edit-setlist-link" class="button-link btn-small band-only" href="{{ ('/gigs/' + setlist.id + '/setlist') if setlist else '' }}" {% if not setlist %}hidden{% endif %}>Edit</a>
+          <a id="edit-setlist-link" class="button-link btn-small band-only" href="{{ ('/gigs/' + gig.id + '/setlist') if gig else '' }}" {% if not gig %}hidden{% endif %}>Edit</a>
         </div>
-        {% if setlist and setlist.songs %}
+        {% if gig and gig.songs %}
         <table class="data-table gig-songs-table">
           <thead>
             <tr>
@@ -93,7 +93,7 @@
             </tr>
           </thead>
           <tbody>
-            {% for song in setlist.songs %}
+            {% for song in gig.songs %}
             {% if song.type == 'break' %}
             <tr class="setlist-break-row"><td colspan="5"><span class="setlist-break-cell__bar"></span></td></tr>
             {% else %}
@@ -118,7 +118,7 @@
         <p class="muted">No songs yet.</p>
         {% endif %}
       </div>
-      <button type="button" id="delete-gig" class="danger btn-small gig-songs-view__delete band-only" {% if not setlist %}hidden{% endif %}>Delete</button>
+      <button type="button" id="delete-gig" class="danger btn-small gig-songs-view__delete band-only" {% if not gig %}hidden{% endif %}>Delete</button>
     </div>
   </div>
 </form>
@@ -131,13 +131,13 @@
   </div>
 </div>
 
-{% if setlist %}
+{% if gig %}
 <div id="custom-modal" class="modal-overlay" hidden>
   <div class="modal-box modal-box--custom" role="dialog" aria-labelledby="custom-heading">
     <button type="button" class="modal-close" aria-label="Close">&times;</button>
     <p id="custom-heading" class="modal-heading">Custom lead sheets</p>
     <ul class="custom-list" id="custom-list">
-      {% for song in setlist.songs %}
+      {% for song in gig.songs %}
       {% if song.type == 'song' %}
       <li class="custom-row" data-index="{{ loop.index0 }}" data-singer="{{ song.singer or '' }}">
         <label class="custom-row__pick">
@@ -158,19 +158,19 @@
 
 <div id="confirm-modal" class="modal-overlay" hidden>
   <div class="modal-box modal-box--centered modal-box--confirm" role="dialog" aria-labelledby="confirm-text">
-    <p id="confirm-text">Delete &quot;{{ (setlist.venue or "Untitled gig") if setlist else "" }}&quot;?</p>
+    <p id="confirm-text">Delete &quot;{{ (gig.venue or "Untitled gig") if gig else "" }}&quot;?</p>
     <div class="modal-actions">
       <button type="button" class="btn-small modal-cancel">Cancel</button>
       <button type="button" id="confirm-ok" class="danger btn-small">Delete</button>
     </div>
   </div>
 </div>
-<form method="post" action="{{ ('/gigs/' + setlist.id + '/delete') if setlist else '' }}" id="delete-form" hidden></form>
+<form method="post" action="{{ ('/gigs/' + gig.id + '/delete') if gig else '' }}" id="delete-form" hidden></form>
 {% endblock %}
 
 {% block scripts %}
 <script>
-  const GIG_ID = {{ (setlist.id if setlist else none) | tojson }};
+  const GIG_ID = {{ (gig.id if gig else none) | tojson }};
 </script>
 <script src="/static/js/gig-form.js?v={{ static_version }}"></script>
 {% endblock %}

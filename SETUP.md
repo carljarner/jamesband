@@ -57,8 +57,9 @@ All other intern data is behind the login.
   secret from the resource's Webhooks tab) makes pushes trigger deploys.
 - Build Pack: Dockerfile. Base Directory: `/intern`. Dockerfile Location:
   `/Dockerfile`. Ports Exposes: `10000`.
-- Watch Paths: `intern/*.py`, `intern/requirements.txt`, `intern/Dockerfile`,
-  `intern/.dockerignore`, `intern/templates/**`, `intern/static/**`.
+- Watch Paths: `intern/*.py`, `intern/routes/**`, `intern/requirements.txt`,
+  `intern/Dockerfile`, `intern/.dockerignore`, `intern/templates/**`,
+  `intern/static/**`.
 - Persistent Storage: a directory mount from `/srv/jamesband/data` on the
   server to `/data` in the container. The nightly restic backup of `/srv`
   (`/usr/local/bin/backup-srv` on web-1, documented in the MatRevy README)

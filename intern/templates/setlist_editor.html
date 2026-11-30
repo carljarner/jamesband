@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Setlist &middot; {{ setlist.venue or setlist.date|dadate }}{% endblock %}
+{% block title %}Setlist &middot; {{ gig.venue or gig.date|dadate }}{% endblock %}
 {% block container_class %}container--full{% endblock %}
 {% block content %}
-<p><a class="back" href="/gigs/{{ setlist.id }}">&larr; {{ setlist.venue or "Untitled gig" }} &middot; {{ setlist.date|dadate }}</a></p>
+<p><a class="back" href="/gigs/{{ gig.id }}">&larr; {{ gig.venue or "Untitled gig" }} &middot; {{ gig.date|dadate }}</a></p>
 <h1>Setlist</h1>
 
 <form id="setlist-form">
@@ -81,13 +81,13 @@
 {% block scripts %}
 <script src="/static/js/keys.js?v={{ static_version }}"></script>
 <script>
-  const repertoireSongs = {{ repertoire_songs_json|safe }};
-  const initialSongs = {{ setlist_songs_json|safe }};
-  const upcomingNewSongs = {{ new_songs_json|safe }};
-  const lastSingers = {{ last_singers_json|safe }};
-  const gigId = "{{ setlist.id }}";
-  const lyricsIndex = {{ lyrics_index_json|safe }};
-  const sheetKeys = {{ sheet_keys_json|safe }};
+  const repertoireSongs = {{ repertoire_songs|tojson }};
+  const initialSongs = {{ gig.songs|tojson }};
+  const upcomingNewSongs = {{ new_songs|tojson }};
+  const lastSingers = {{ last_singers|tojson }};
+  const gigId = {{ gig.id|tojson }};
+  const lyricsIndex = {{ lyrics_index|tojson }};
+  const sheetKeys = {{ sheet_keys|tojson }};
 </script>
 <script src="/static/js/setlist-editor.js?v={{ static_version }}"></script>
 {% endblock %}

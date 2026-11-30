@@ -2,7 +2,7 @@
 of freely-positioned elements (title boxes, bar rows, text fields, repeat
 marks, arrows, rhythm notation) rather than a scanned image.
 
-Unlike repertoire.py/setlists.py (one array file for the whole collection),
+Unlike repertoire.py/gigs.py (one array file for the whole collection),
 each sheet is its own file under LEADSHEETS_DIR, named "<id>.json" -- sheets
 are large and edited one at a time, so this keeps diffs/commits scoped to
 the song that actually changed instead of rewriting every sheet each save.
@@ -31,10 +31,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
-import chords
+import keys
 import data_store
 import repertoire
-import setlists
+import gigs
 import song_links
 
 LEADSHEETS_DIR = "leadsheets"
@@ -75,7 +75,7 @@ def _save(sheet: dict) -> None:
 
 
 def _unique_id(title: str, existing_ids: set[str]) -> str:
-    base = chords.slugify(title)
+    base = keys.slugify(title)
     if base not in existing_ids:
         return base
     n = 2
@@ -193,9 +193,6 @@ def stale_sheets(remote: list[dict]) -> tuple[list[dict], list[dict]]:
 
 # ── Connecting sheets to songs (see song_links.py) ─────────────────────
 
-upcoming_new_songs = song_links.upcoming_new_songs
-
-
 def set_link(leadsheet_id: str, repertoire_id: str | None = None, new_song: str | None = None) -> dict:
     """Connect a sheet by hand to a repertoire song, or to a new song (by
     title), or to nothing when both are empty."""
@@ -228,20 +225,20 @@ def auto_link() -> None:
 def sheet_key(sheet: dict) -> str:
     """The sheet's key spelled the repertoire's way ("Gb" -> "F#", "F#
     minor" -> "F#m"), or "" when it has none that can be read."""
-    parsed = chords.read_key(sheet.get("key"))
-    return chords.key_name(*parsed) if parsed else ""
+    parsed = keys.read_key(sheet.get("key"))
+    return keys.key_name(*parsed) if parsed else ""
 
 
 def song_keys() -> dict[str, str]:
     """{repertoire song id: key} for every song connected to a sheet with a
     key. Those songs' keys are the sheet's and can't be changed by hand; a
     song whose sheet has no key keeps its own."""
-    keys = {}
+    by_song = {}
     for song_id, sheet in links().items():
         key = sheet_key(sheet)
         if key:
-            keys[song_id] = key
-    return keys
+            by_song[song_id] = key
+    return by_song
 
 
 def row_key() -> Callable[[dict], str]:
@@ -261,4 +258,4 @@ def sync_song_keys() -> None:
     """Give every connected song, in the repertoire and on every gig, its
     sheet's key."""
     repertoire.sync_sheet_keys(song_keys())
-    setlists.sync_sheet_keys(row_key())
+    gigs.sync_sheet_keys(row_key())

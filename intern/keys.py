@@ -1,5 +1,6 @@
-"""Song keys, singer transpositions and title slugs, shared by the
-repertoire, gigs, lead sheets and lyrics.
+"""Song keys, singer transpositions and song titles (slugs, and the fold
+titles are compared by), shared by the repertoire, gigs, lead sheets and
+lyrics. static/js/keys.js has the same key helpers for the pages.
 """
 
 import re
@@ -17,6 +18,11 @@ class ChordError(Exception):
 
 def _pitch_class(note: str) -> int:
     return ROOTS.index(SHARP_OF_FLAT.get(note, note))
+
+
+def fold(title) -> str:
+    """A title as titles are compared: trimmed, case folded."""
+    return str(title or "").strip().casefold()
 
 
 def slugify(title: str) -> str:

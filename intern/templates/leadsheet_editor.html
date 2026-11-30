@@ -9,9 +9,9 @@
 
 {% block scripts %}
 <script>
-  const initialSheet = {{ sheet_json|safe }};
-  const leadsheetId = "{{ sheet.id }}";
-  const songChoicesData = {{ song_choices_json|safe }};
+  const initialSheet = {{ sheet|tojson }};
+  const leadsheetId = {{ sheet.id|tojson }};
+  const songChoicesData = {{ song_choices|tojson }};
 </script>
 <script src="/static/js/leadsheet-editor.js?v={{ static_version }}"></script>
 {% endblock %}

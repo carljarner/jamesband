@@ -11,12 +11,12 @@ here we just work out which sheet each song uses and how far to transpose
 it; the gig's lead-sheets page renders and merges them into the PDF.
 """
 
-import chords
+import keys
 import leadsheets
 import lyrics
 import lyrics_pdf
 import pdf_utils
-import setlists
+import gigs
 import song_links
 
 SINGER_NAMES = {"signe": "Signe", "jonas": "Jonas", "duet": "Duet"}
@@ -28,7 +28,7 @@ def _played_key(row: dict, singer: str | None = None) -> str:
     if singer is None:
         singer = row.get("singer") or ""
     offset = (row.get(singer) if singer else 0) or 0
-    return chords.transpose_key(row.get("key") or "", offset)
+    return keys.transpose_key(row.get("key") or "", offset)
 
 
 def _lyrics_page(doc: dict, row: dict, singer: str | None = None) -> dict:
@@ -40,7 +40,7 @@ def _lyrics_page(doc: dict, row: dict, singer: str | None = None) -> dict:
     offset = (row.get(singer) if singer else 0) or 0
     doc_key, song_key = doc.get("key") or "", row.get("key") or ""
     semitones = _sheet_semitones(doc_key, song_key, offset)
-    key = chords.transpose_key(song_key, offset) if song_key else chords.transpose_key(doc_key, semitones)
+    key = keys.transpose_key(song_key, offset) if song_key else keys.transpose_key(doc_key, semitones)
     return {
         "title": doc.get("title") or "",
         "artist": doc.get("artist") or "",
@@ -64,7 +64,7 @@ def gig_filename(gig: dict, what: str) -> str:
 def build_lyrics_bundle(gig_id: str) -> tuple[bytes, list[str]]:
     """Returns (pdf_bytes, missing_titles): the lyrics of every song in the
     gig's setlist, in order. Raises KeyError if gig_id unknown."""
-    gig = setlists.get_setlist(gig_id)
+    gig = gigs.get_gig(gig_id)
     find = _lyrics_finder()
 
     songs: list[dict] = []
@@ -94,10 +94,10 @@ def _sheet_semitones(sheet_key: str, song_key: str, offset: int) -> int:
     their relative major, so a sheet written in Fm for a song in Ab counts
     as already in the song's key. The result is the shorter way round
     (-5..+6); without both keys it's just the offset."""
-    sheet, song = chords.read_key(sheet_key), chords.read_key(song_key)
+    sheet, song = keys.read_key(sheet_key), keys.read_key(song_key)
     if not sheet or not song:
         return offset
-    diff = (chords.major_pc(*song) + offset - chords.major_pc(*sheet)) % 12
+    diff = (keys.major_pc(*song) + offset - keys.major_pc(*sheet)) % 12
     return diff - 12 if diff > 6 else diff
 
 
@@ -124,7 +124,7 @@ def build_leadsheet_plan(
     "songs" indexes into the plan's "lyrics" (None without any).
     Raises KeyError if gig_id is unknown."""
     original = mode == "original"
-    gig = setlists.get_setlist(gig_id)
+    gig = gigs.get_gig(gig_id)
     leadsheets.auto_link()
     find_sheet = song_links.row_finder(leadsheets.list_leadsheets())
     find_lyrics = _lyrics_finder() if with_lyrics else None
@@ -176,9 +176,9 @@ def build_leadsheet_plan(
         sheet_key = sheet.get("key") or ""
         semitones = _sheet_semitones(sheet_key, song_key, offset)
 
-        sheet_read, song_read = chords.read_key(sheet_key), chords.read_key(song_key)
-        if sheet_read and song_read and chords.major_pc(*sheet_read) != chords.major_pc(*song_read):
-            drawn = chords.key_name(sheet_read[0] + semitones, sheet_read[1])
+        sheet_read, song_read = keys.read_key(sheet_key), keys.read_key(song_key)
+        if sheet_read and song_read and keys.major_pc(*sheet_read) != keys.major_pc(*song_read):
+            drawn = keys.key_name(sheet_read[0] + semitones, sheet_read[1])
             notes.append(
                 f"{title}: the sheet is in {sheet_key} but the repertoire says {song_key}, so it's drawn in {drawn}"
             )
@@ -188,9 +188,9 @@ def build_leadsheet_plan(
 
         flats = False
         if sheet_read:
-            flats = chords.prefers_flats(sheet_read[0] + semitones, sheet_read[1]) if semitones else False
+            flats = keys.prefers_flats(sheet_read[0] + semitones, sheet_read[1]) if semitones else False
         who = SINGER_NAMES.get(singer, "")
-        label = f"{title}, {who} {chords.offset_label(offset, song_key)}".strip() if who else title
+        label = f"{title}, {who} {keys.offset_label(offset, song_key)}".strip() if who else title
         pages.append({
             "sheet": sheet, "semitones": semitones, "flats": flats, "label": label, "singer": who, "set": set_number,
         })

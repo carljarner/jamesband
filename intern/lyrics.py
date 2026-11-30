@@ -15,7 +15,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-import chords
+import keys
 import data_store
 import song_links
 
@@ -57,8 +57,8 @@ def _save(doc: dict) -> None:
 def _unique_id(title: str) -> str:
     existing = {p.stem for p in _dir().glob("*.json")} if _dir().exists() else set()
     try:
-        base = chords.slugify(title)
-    except chords.ChordError:  # nothing left of a title like "Øø"
+        base = keys.slugify(title)
+    except keys.ChordError:  # nothing left of a title like "Øø"
         base = "lyrics"
     existing |= RESERVED_IDS
     if base not in existing:
@@ -108,7 +108,7 @@ def _fields(doc: dict) -> dict:
     return {
         "title": title,
         "artist": str(doc.get("artist") or "").strip(),
-        "key": chords.clean_key(doc.get("key")),
+        "key": keys.clean_key(doc.get("key")),
         "blocks": _clean_blocks(doc.get("blocks", [])),
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }

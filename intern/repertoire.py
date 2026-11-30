@@ -3,8 +3,9 @@ spreadsheet. Signe/Jonas/Duet hold each singer's transposition for a song
 (half-steps from its key) once they've actually sung it; None until then.
 
 A song connected to a lead sheet takes its key from the sheet and can't be
-given another one (see sheet_keys); only a song without one has its key
-picked by hand.
+given another one: leadsheets.sync_song_keys() writes it here after every
+change (sync_sheet_keys); only a song without one has its key picked by
+hand.
 """
 
 import json
@@ -12,7 +13,7 @@ import uuid
 
 import requests
 
-import chords
+import keys
 import data_store
 
 REPERTOIRE_PATH = "repertoire/songs.json"
@@ -23,27 +24,14 @@ OFFSET_FIELDS = ("signe", "jonas", "duet")
 
 
 def clean_field(field: str, value):
-    """A song field as stored: the key is one of chords.KEYS, each singer's
+    """A song field as stored: the key is one of keys.KEYS, each singer's
     transposition a number of half-steps (or None), the rest plain text.
     Raises ValueError for a key or transposition that isn't one of those."""
     if field == "key":
-        return chords.clean_key(value)
+        return keys.clean_key(value)
     if field in OFFSET_FIELDS:
-        return chords.clean_offset(value)
+        return keys.clean_offset(value)
     return str(value or "").strip()
-
-
-def sheet_keys() -> dict[str, str]:
-    """{song id: key} for every song whose key comes from its lead sheet.
-    Imported here rather than at the top: leadsheets imports this module."""
-    import leadsheets
-
-    return leadsheets.song_keys()
-
-
-def _apply_sheet_key(song: dict, keys: dict[str, str]) -> None:
-    if song.get("id") in keys:
-        song["key"] = keys[song["id"]]
 
 
 def list_songs() -> list[dict]:
@@ -118,7 +106,6 @@ def update_song(song_id: str, fields: dict) -> dict:
                     if field in ("title", "artist") and new_value != song.get(field):
                         retitled = True
                     song[field] = new_value
-            _apply_sheet_key(song, sheet_keys())
             if "cover" in fields:
                 # An explicit cover (e.g. a manual fix in the UI) always wins
                 # over auto-lookup, even if the title/artist also changed.
@@ -139,16 +126,15 @@ def delete_song(song_id: str) -> None:
 
 
 def merge_from_setlist(setlist_songs: list[dict]) -> list[tuple[int, str]]:
-    """Overwrite/create repertoire entries from a saved setlist's song rows.
-    One _save total. Returns (row_index, new_song_id)
-    for rows that became brand-new entries, so the caller can link them back.
-    """
+    """Overwrite/create repertoire entries from a gig's setlist rows, in one
+    save. Returns (row_index, new_song_id) for rows that became brand-new
+    entries, so the caller can link them back. Keys from lead sheets are
+    the caller's to sync afterwards."""
     if not setlist_songs:
         return []
 
     songs = list_songs()
     by_id = {song["id"]: song for song in songs}
-    keys = sheet_keys()
     created: list[tuple[int, str]] = []
 
     for idx, row in enumerate(setlist_songs):
@@ -163,7 +149,6 @@ def merge_from_setlist(setlist_songs: list[dict]) -> list[tuple[int, str]]:
         prev_title, prev_artist = target.get("title"), target.get("artist")
         for field in FIELDS:
             target[field] = clean_field(field, row.get(field))
-        _apply_sheet_key(target, keys)
         if target["title"] != prev_title or target["artist"] != prev_artist or not target.get("cover"):
             target["cover"] = _fetch_cover(target["title"], target["artist"])
 
@@ -171,14 +156,14 @@ def merge_from_setlist(setlist_songs: list[dict]) -> list[tuple[int, str]]:
     return created
 
 
-def sync_sheet_keys(keys: dict[str, str]) -> list[str]:
-    """Give every song in `keys` ({song id: its lead sheet's key}) that key.
-    Saves and commits only when one changed; returns the changed titles."""
+def sync_sheet_keys(sheet_keys: dict[str, str]) -> list[str]:
+    """Give every song in `sheet_keys` ({song id: its lead sheet's key})
+    that key. Saves only when one changed; returns the changed titles."""
     songs = list_songs()
     changed = []
     for song in songs:
-        if song["id"] in keys and song.get("key", "") != keys[song["id"]]:
-            song["key"] = keys[song["id"]]
+        if song["id"] in sheet_keys and song.get("key", "") != sheet_keys[song["id"]]:
+            song["key"] = sheet_keys[song["id"]]
             changed.append(song["title"])
     if changed:
         _save(songs)

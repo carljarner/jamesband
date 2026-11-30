@@ -516,7 +516,7 @@ function setStatus(text, isError) {
 
 saver = UI.autosave({
   snapshot: buildSnapshot,
-  send: (body, { keepalive }) => fetch(`/setlist/${gigId}`, {
+  send: (body, { keepalive }) => fetch(`/gigs/${gigId}/setlist`, {
     method: 'POST', body: new URLSearchParams({ songs: body }), keepalive,
   }),
   status: setStatus,
@@ -531,7 +531,7 @@ addToRepertoireBtn.addEventListener('click', async () => {
   setStatus('Adding to repertoire…');
 
   try {
-    const resp = await fetch(`/setlist/${gigId}/add-to-repertoire`, { method: 'POST' });
+    const resp = await fetch(`/gigs/${gigId}/setlist/add-to-repertoire`, { method: 'POST' });
     if (!resp.ok) {
       setStatus((await resp.text()) || "Couldn't add to the repertoire.", true);
       return;

@@ -12,9 +12,42 @@
   </div>
 </div>
 
-{% set card_href_base = "/gigs" %}
-{% set empty_message = "No gigs yet. Add one to start building gig history." %}
-{% include "_gig_cards.html" %}
+{% macro gig_card(gig) %}
+<a class="card" href="/gigs/{{ gig.id }}">
+  <div class="card__header">
+    <span class="card__date">{{ gig.date|dadate }}{% if gig.start_time %}, {{ gig.start_time }}{% endif %}</span>
+    <span class="card__venue">{{ gig.venue or "Untitled gig" }}</span>
+  </div>
+  <p class="card__lineup muted">{{ gig.lineup or "No lineup recorded" }}</p>
+  <p class="muted">{{ gig.songs|length }} song{{ "" if gig.songs|length == 1 else "s" }}</p>
+</a>
+{% endmacro %}
+
+{% if upcoming_gigs or past_gigs %}
+<section class="card-section">
+  <h2>Upcoming</h2>
+  {% if upcoming_gigs %}
+  <div class="card-grid">
+    {% for gig in upcoming_gigs %}{{ gig_card(gig) }}{% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">No upcoming gigs.</p>
+  {% endif %}
+</section>
+
+<section class="card-section">
+  <h2>Past gigs</h2>
+  {% if past_gigs %}
+  <div class="card-grid">
+    {% for gig in past_gigs %}{{ gig_card(gig) }}{% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">No past gigs recorded.</p>
+  {% endif %}
+</section>
+{% else %}
+<p class="muted">No gigs yet. Add one to start building gig history.</p>
+{% endif %}
 
 <div id="subscribe-modal" class="modal-overlay" hidden>
   <div class="modal-box modal-box--wide modal-box--subscribe" role="dialog" aria-labelledby="subscribe-heading">
