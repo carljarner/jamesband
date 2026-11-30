@@ -14,7 +14,7 @@ import repertoire
 
 SETLISTS_PATH = "setlists/setlists.json"
 
-FIELDS = ("date", "venue", "lineup", "notes")
+FIELDS = ("date", "start_time", "end_time", "venue", "lineup", "notes")
 SONG_FIELDS = repertoire.FIELDS
 VALID_SINGERS = {"", "signe", "jonas", "duet"}
 VALID_SONG_TYPES = {"song", "break"}

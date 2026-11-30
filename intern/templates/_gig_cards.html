@@ -7,7 +7,7 @@
     {% for setlist in upcoming_setlists %}
     <a class="setlist-card" href="{{ card_href_base }}/{{ setlist.id }}">
       <div class="setlist-card__header">
-        <span class="setlist-card__date">{{ setlist.date|dadate }}</span>
+        <span class="setlist-card__date">{{ setlist.date|dadate }}{% if setlist.start_time %}, {{ setlist.start_time }}{% endif %}</span>
         <span class="setlist-card__venue">{{ setlist.venue or "Untitled gig" }}</span>
       </div>
       <p class="setlist-card__lineup muted">{{ setlist.lineup or "No lineup recorded" }}</p>
@@ -27,7 +27,7 @@
     {% for setlist in past_setlists %}
     <a class="setlist-card" href="{{ card_href_base }}/{{ setlist.id }}">
       <div class="setlist-card__header">
-        <span class="setlist-card__date">{{ setlist.date|dadate }}</span>
+        <span class="setlist-card__date">{{ setlist.date|dadate }}{% if setlist.start_time %}, {{ setlist.start_time }}{% endif %}</span>
         <span class="setlist-card__venue">{{ setlist.venue or "Untitled gig" }}</span>
       </div>
       <p class="setlist-card__lineup muted">{{ setlist.lineup or "No lineup recorded" }}</p>

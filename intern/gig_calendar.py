@@ -1,18 +1,14 @@
 """The gigs as an iCalendar feed people can subscribe to from their own
 calendar apps (Apple Calendar, Google Calendar, Outlook).
 
-Calendar apps can't log in, so the feed lives at a secret link
-(/public/calendar/<token>.ics). The token is made once and kept on the data
-disk; deleting calendar/token.json makes a new link and cuts off everyone
-subscribed to the old one.
+The feed is public (/gigs.ics, no login, since calendar apps can't log in),
+so it only carries each gig's date, times and venue. Lineup and notes stay
+behind the login.
 """
 
-import secrets
-from datetime import date, datetime, timedelta, timezone
-
-import data_store
-
-TOKEN_PATH = "calendar/token.json"
+import re
+from datetime import date, datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 # The feed only covers gigs from the day it was added onward: the band didn't
 # want their whole gig history imported into everyone's calendars. A fixed
@@ -20,15 +16,16 @@ TOKEN_PATH = "calendar/token.json"
 CALENDAR_START = "2026-11-29"
 
 CALENDAR_NAME = "James Band gigs"
+LOCAL_TZ = ZoneInfo("Europe/Copenhagen")
+TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
-def feed_token() -> str:
-    stored = data_store.load_json(TOKEN_PATH, default=None) or {}
-    token = stored.get("token")
-    if not token:
-        token = secrets.token_urlsafe(24)
-        data_store.save_json(TOKEN_PATH, {"token": token})
-    return token
+def clean_time(value: str) -> str:
+    """'' or 'HH:MM'; raises ValueError for anything else."""
+    value = (value or "").strip()[:5]
+    if value and not TIME_RE.match(value):
+        raise ValueError("Times must look like 20:00.")
+    return value
 
 
 def _escape(text: str) -> str:
@@ -60,6 +57,28 @@ def _fold(line: str) -> str:
     return "\r\n ".join(pieces)
 
 
+def _utc(day: date, hhmm: str) -> datetime:
+    local = datetime.combine(day, time.fromisoformat(hhmm), tzinfo=LOCAL_TZ)
+    return local.astimezone(timezone.utc)
+
+
+def _when(day: date, start: str, end: str) -> list[str]:
+    """DTSTART/DTEND lines: an all-day event without a start time, otherwise
+    times in UTC. An end time at or before the start (20:00 to 01:00) is
+    after midnight; with no end time the event has no length."""
+    if not start:
+        return [
+            f"DTSTART;VALUE=DATE:{day.strftime('%Y%m%d')}",
+            f"DTEND;VALUE=DATE:{(day + timedelta(days=1)).strftime('%Y%m%d')}",
+        ]
+    fmt = "%Y%m%dT%H%M%SZ"
+    lines = [f"DTSTART:{_utc(day, start).strftime(fmt)}"]
+    if end:
+        end_day = day + timedelta(days=1) if end <= start else day
+        lines.append(f"DTEND:{_utc(end_day, end).strftime(fmt)}")
+    return lines
+
+
 def build_ics(gigs: list[dict], base_url: str) -> str:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     lines = [
@@ -78,24 +97,18 @@ def build_ics(gigs: list[dict], base_url: str) -> str:
             continue
         try:
             day = date.fromisoformat(gig["date"])
+            start = clean_time(gig.get("start_time", ""))
+            end = clean_time(gig.get("end_time", "")) if start else ""
         except (KeyError, ValueError):
             continue
         venue = (gig.get("venue") or "").strip()
-        details = []
-        if gig.get("lineup"):
-            details.append(f"Lineup: {gig['lineup']}")
-        if gig.get("notes"):
-            details.append(gig["notes"])
-        details.append(f"{base_url}/gigs/{gig['id']}")
         lines += [
             "BEGIN:VEVENT",
             f"UID:{gig['id']}@intern.jamesband.dk",
             f"DTSTAMP:{stamp}",
-            f"DTSTART;VALUE=DATE:{day.strftime('%Y%m%d')}",
-            f"DTEND;VALUE=DATE:{(day + timedelta(days=1)).strftime('%Y%m%d')}",
+            *_when(day, start, end),
             f"SUMMARY:{_escape(f'James Band: {venue}' if venue else 'James Band gig')}",
-            f"DESCRIPTION:{_escape(chr(10).join(details))}",
-            "TRANSP:TRANSPARENT",
+            f"URL:{base_url}/gigs/{gig['id']}",
             "END:VEVENT",
         ]
     lines.append("END:VCALENDAR")

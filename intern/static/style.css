@@ -116,6 +116,7 @@ input[type="password"],
 input[type="url"],
 input[type="number"],
 input[type="search"],
+input[type="time"],
 input[type="file"] {
   background: var(--surface-alt);
   border: 1px solid rgba(255,255,255,0.15);
@@ -1129,7 +1130,11 @@ input.top-box__search {
   border-radius: 6px;
 }
 
-.gig-details-box input[type="text"] { border-radius: 6px; }
+.gig-details-box input[type="text"],
+.gig-details-box input[type="time"] { border-radius: 6px; }
+/* Start and end time side by side under the date. */
+.gig-times { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.gig-times input { width: 100%; box-sizing: border-box; min-width: 0; font-family: inherit; }
 
 .gig-details-box {
   display: flex;

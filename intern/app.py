@@ -85,7 +85,11 @@ templates.env.filters["offsetlabel"] = chords.offset_label
 @app.middleware("http")
 async def require_login(request: Request, call_next):
     path = request.url.path
-    public = path == "/login" or path.startswith("/static/") or path.startswith("/public/")
+    public = (
+        path in ("/login", "/gigs.ics")
+        or path.startswith("/static/")
+        or path.startswith("/public/")
+    )
     if not public and not request.session.get("authed"):
         return RedirectResponse("/login")
     return await call_next(request)
@@ -243,7 +247,7 @@ def _site_url(request: Request) -> str:
 @app.get("/gigs", response_class=HTMLResponse)
 async def gigs_page(request: Request):
     upcoming, past = setlists.split_upcoming_past(setlists.list_setlists())
-    calendar_url = f"{_site_url(request)}/public/calendar/{gig_calendar.feed_token()}.ics"
+    calendar_url = f"{_site_url(request)}/gigs.ics"
     return templates.TemplateResponse(
         request,
         "gigs.html",
@@ -251,9 +255,26 @@ async def gigs_page(request: Request):
             "upcoming_setlists": upcoming,
             "past_setlists": past,
             "calendar_url": calendar_url,
-            "calendar_webcal_url": "webcal://" + calendar_url.split("://", 1)[1],
             "calendar_start": gig_calendar.CALENDAR_START,
         },
+    )
+
+
+def _gig_times(start_time: str, end_time: str) -> dict:
+    return {
+        "start_time": gig_calendar.clean_time(start_time),
+        "end_time": gig_calendar.clean_time(end_time),
+    }
+
+
+@app.get("/gigs.ics")
+async def gigs_calendar(request: Request):
+    # Public (see require_login): calendar apps can't log in. It only
+    # carries dates, times and venues, never lineup or notes.
+    return Response(
+        content=gig_calendar.build_ics(setlists.list_setlists(), _site_url(request)),
+        media_type="text/calendar; charset=utf-8",
+        headers={"Cache-Control": "no-cache"},
     )
 
 
@@ -265,14 +286,20 @@ async def gigs_new_page(request: Request):
 @app.post("/gigs")
 async def gigs_create(
     date: str = Form(...),
+    start_time: str = Form(""),
+    end_time: str = Form(""),
     venue: str = Form(""),
     lineup: str = Form(""),
     notes: str = Form(""),
 ):
     if not date.strip():
         return Response(content="Date can't be empty.", status_code=400)
+    try:
+        times = _gig_times(start_time, end_time)
+    except ValueError as err:
+        return Response(content=str(err), status_code=400)
     setlist_record = setlists.add_setlist(
-        {"date": date, "venue": venue, "lineup": lineup, "notes": notes}, []
+        {"date": date, **times, "venue": venue, "lineup": lineup, "notes": notes}, []
     )
     return setlist_record
 
@@ -294,6 +321,8 @@ async def gigs_edit_page(request: Request, gig_id: str):
 async def gigs_update(
     gig_id: str,
     date: str = Form(...),
+    start_time: str = Form(""),
+    end_time: str = Form(""),
     venue: str = Form(""),
     lineup: str = Form(""),
     notes: str = Form(""),
@@ -301,8 +330,14 @@ async def gigs_update(
     if not date.strip():
         return Response(content="Date can't be empty.", status_code=400)
     try:
+        times = _gig_times(start_time, end_time)
+    except ValueError as err:
+        return Response(content=str(err), status_code=400)
+    try:
         setlists.update_setlist(
-            gig_id, {"date": date, "venue": venue, "lineup": lineup, "notes": notes}, None
+            gig_id,
+            {"date": date, **times, "venue": venue, "lineup": lineup, "notes": notes},
+            None,
         )
     except KeyError:
         raise HTTPException(status_code=404)
@@ -766,19 +801,6 @@ async def public_repertoire():
         path,
         media_type="application/json",
         headers={"Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=60"},
-    )
-
-
-@app.get("/public/calendar/{token}.ics")
-async def public_calendar(request: Request, token: str):
-    # The gig calendar for people's own calendar apps, which can't log in:
-    # the secret token in the link stands in for the password.
-    if not secrets.compare_digest(token, gig_calendar.feed_token()):
-        raise HTTPException(status_code=404)
-    return Response(
-        content=gig_calendar.build_ics(setlists.list_setlists(), _site_url(request)),
-        media_type="text/calendar; charset=utf-8",
-        headers={"Cache-Control": "no-cache"},
     )
 
 
