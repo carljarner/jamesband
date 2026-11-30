@@ -803,10 +803,12 @@ img#preview {
 }
 
 /* Gallery is a computer-only tab: hidden on phones and tablets (iPads too),
-   where the four remaining tabs share the bar evenly. */
+   where the four remaining tabs share the bar evenly. The Song box that
+   connects a lead sheet or lyrics to a song is computer-only too. */
 @media (max-width: 1100px), (pointer: coarse) {
   .page-tabs__tab--desktop { display: none; }
   .page-tabs__tab { flex: 1 1 0; }
+  .editor-palette .link-box { display: none !important; }
 }
 
 .setlists-toolbar {
@@ -3205,7 +3207,13 @@ select.lyrics-key-select:hover, select.lyrics-key-select:focus { background: rgb
    clips to it, as in live mode. */
 body.lyrics-viewer .only-viewer { display: flex; }
 body.lyrics-viewer .lyrics-editor-layout { padding-bottom: 1rem; gap: 0.75rem; margin-top: 0; }
-body.lyrics-viewer .lyrics-editor-layout > .editor-palette { display: none; }
+/* Under the page, above Share: just the Links box, full width as on a
+   lead sheet. */
+body.lyrics-viewer .lyrics-editor-layout > .editor-palette--left,
+body.lyrics-viewer .lyrics-tips { display: none; }
+body.lyrics-viewer .lyrics-side { max-width: none; }
+body.lyrics-viewer .lyrics-links { width: 100%; max-width: none; }
+body.lyrics-viewer .lyrics-links .practice-link { padding: 0.65rem 0.8rem; font-size: 0.95rem; }
 body.lyrics-viewer .lyrics-page-box {
   position: relative;
   overflow: hidden;

@@ -574,12 +574,29 @@ async def lyrics_page(request: Request):
     return templates.TemplateResponse(request, "lyrics.html", sections)
 
 
+def _lyrics_practice_links(doc: dict) -> list[dict]:
+    """The YouTube and Spotify links of the song's lead sheet, for the
+    lyrics page's Links box: [{label, url}]. The sheet is the one connected
+    to the same song, or else one with the same title."""
+    leadsheets.auto_link()
+    find = song_links.row_finder(leadsheets.list_leadsheets())
+    sheet = find({"repertoire_id": doc.get("repertoire_id"), "title": doc.get("new_song") or doc.get("title")})
+    if not sheet:
+        return []
+    return [
+        {"label": label, "url": sheet[field]}
+        for field, label in (("youtube_url", "YouTube"), ("spotify_url", "Spotify"))
+        if sheet.get(field)
+    ]
+
+
 def _lyrics_editor(request: Request, doc: dict):
     return templates.TemplateResponse(
         request,
         "lyrics_editor.html",
         {
             "doc": doc,
+            "practice_links": _lyrics_practice_links(doc),
             "doc_json": json.dumps(doc).replace("</", "<\\/"),
             "song_choices_json": json.dumps(
                 _song_choices(lyrics.links(), lyrics.new_song_links())

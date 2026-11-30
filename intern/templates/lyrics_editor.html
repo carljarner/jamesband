@@ -57,6 +57,15 @@
       <div id="lyrics-song-list" class="song-pick__list" role="listbox" aria-label="Song" hidden></div>
       <div id="lyrics-song-hint" class="eb-hint link-status is-unlinked" hidden>Not connected to a song, so gigs won’t find these lyrics.</div>
     </div>
+    {# The song's links, from its lead sheet (see _lyrics_practice_links). #}
+    {% if practice_links %}
+    <div class="edit-box practice-box lyrics-links">
+      <div class="eb-head"><span class="eb-head-title">Links</span></div>
+      <div class="practice-links">
+        {% for link in practice_links %}<a class="practice-link" href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }}</a>{% endfor %}
+      </div>
+    </div>
+    {% endif %}
     <div class="edit-box lyrics-tips">
       <div class="eb-head"><span class="eb-head-title">Tips</span></div>
       <ul>
