@@ -623,14 +623,6 @@ async def leadsheet_link(leadsheet_id: str, request: Request):
     return Response(status_code=204)
 
 
-@app.post("/leadsheets/{leadsheet_id}/delete")
-async def leadsheet_delete(leadsheet_id: str):
-    try:
-        leadsheets.delete_leadsheet(leadsheet_id)
-    except KeyError:
-        raise HTTPException(status_code=404)
-    return RedirectResponse("/leadsheets", status_code=303)
-
 
 # ── Lyrics ─────────────────────────────────────────────────────────────
 # Written here, in the browser (static/lyrics-editor.js), one doc per song.

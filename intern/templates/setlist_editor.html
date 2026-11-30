@@ -358,7 +358,6 @@
   }
 
   const SINGER_NAMES = { signe: 'Signe', jonas: 'Jonas', duet: 'Duet' };
-  const SINGER_LABELS = SINGER_NAMES;
 
   function makeInputCell(song, field) {
     const td = document.createElement('td');
@@ -388,8 +387,7 @@
     ['signe', 'jonas', 'duet'].forEach(key => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.textContent = SINGER_LABELS[key];
-      btn.title = SINGER_NAMES[key];
+      btn.textContent = SINGER_NAMES[key];
       btn.className = 'singer-btn' + (song.singer === key ? ' is-active' : '');
       btn.addEventListener('click', () => {
         song.singer = key;

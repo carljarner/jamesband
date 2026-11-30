@@ -93,9 +93,3 @@ def save_json(relative_path: str, data) -> None:
 
 def save_bytes(path: Path, data: bytes) -> None:
     _atomic_write(path, data)
-
-
-def commit_and_push(message: str) -> None:
-    """No-op since the move off git: every save above is already persistent.
-    Kept so the existing callers don't need to change."""
-    return None

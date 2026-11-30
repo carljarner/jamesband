@@ -116,7 +116,6 @@ def add_item(stream, content_type: str, expect_kind: str | None = None) -> dict:
     items = list_items()
     items.append(item)
     _save(items)
-    data_store.commit_and_push(f"Add gallery {kind} {item_id}")
     return item
 
 
@@ -134,8 +133,6 @@ def delete_item(item_id: str) -> None:
     path = _file_path(removed)
     if path.exists():
         path.unlink()
-
-    data_store.commit_and_push(f"Remove gallery item {item_id}")
 
 
 def media_path(item_id: str):
@@ -161,8 +158,6 @@ def set_background(slot: str, item_id: str) -> dict:
 
     src = _file_path(item)
     data_store.save_bytes(background_path(slot), src.read_bytes())
-
-    data_store.commit_and_push(f"Set {BACKGROUND_SLOTS[slot]['label']} background to {item_id}")
     return {"slot": slot, "item": item}
 
 

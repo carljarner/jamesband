@@ -39,7 +39,6 @@ a { color: var(--accent-2); }
   padding: 2rem 1.5rem;
 }
 
-.container--wide { max-width: 900px; }
 .container--full { max-width: none; padding: 2rem; }
 
 .topbar {
@@ -86,7 +85,7 @@ a.back:hover { color: var(--text); }
   font-size: 0.9rem;
 }
 
-.muted, .song-meta {
+.muted {
   color: var(--text-dim);
   font-size: 0.85rem;
 }
@@ -153,105 +152,6 @@ button:hover {
 
 button.primary { align-self: flex-start; }
 
-
-/* ---------- Setlist ---------- */
-.sync-form { display: flex; gap: 0.5rem; margin-top: 1rem; }
-.sync-form input { flex: 1; }
-
-.columns { display: flex; gap: 2rem; margin-top: 1.5rem; }
-.column { flex: 1; min-width: 0; }
-.column h2 { font-size: 1rem; }
-
-ul.dnd {
-  list-style: none;
-  padding: 0.5rem;
-  margin: 0;
-  min-height: 200px;
-  border: 1px dashed rgba(255,255,255,0.2);
-  border-radius: var(--radius);
-}
-
-ul.dnd li {
-  padding: 0.5rem 0.6rem;
-  margin-bottom: 0.4rem;
-  background: var(--surface-alt);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: var(--radius);
-  cursor: grab;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-ul.dnd li.dragging { opacity: 0.4; }
-
-ul.dnd li button {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 1rem;
-  color: var(--text-dim);
-  padding: 0;
-  text-transform: none;
-}
-
-ul.dnd li button:hover { background: none; color: var(--accent); }
-
-@media (max-width: 640px) {
-  .columns { flex-direction: column; }
-}
-
-/* ---------- Chord library ---------- */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
-  gap: 4px;
-  margin-top: 0.75rem;
-}
-
-.cell {
-  border: 1px solid rgba(255,255,255,0.12);
-  background: var(--surface-alt);
-  border-radius: 6px;
-  text-align: center;
-  font-size: 0.7rem;
-  padding: 2px;
-  color: var(--text-dim);
-}
-
-.cell.have {
-  background: rgba(79,215,209,0.12);
-  border-color: var(--accent-2);
-  color: var(--text);
-}
-
-.cell img { max-width: 100%; display: block; margin: 2px auto; }
-
-/* ---------- Songs ---------- */
-ul.songs { list-style: none; padding: 0; margin: 0; }
-
-ul.songs li {
-  padding: 0.75rem;
-  margin-bottom: 0.5rem;
-  background: var(--surface-alt);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: var(--radius);
-}
-
-.song-title { font-weight: 600; }
-.song-meta { margin-bottom: 0.4rem; }
-
-.transpose-row {
-  display: flex;
-  gap: 0.6rem;
-  margin-top: 0.4rem;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.transpose-row form { flex-direction: row; gap: 0.3rem; align-items: center; }
-.transpose-row input { width: 90px; }
-
 /* ---------- Gallery ---------- */
 .gallery-grid {
   display: grid;
@@ -275,16 +175,6 @@ ul.songs li {
   height: 140px;
   object-fit: cover;
   background: #000;
-}
-
-
-.toggle {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.8rem;
-  color: var(--text-dim);
-  cursor: pointer;
 }
 
 .gallery-item .gallery-delete {
@@ -502,7 +392,6 @@ ul.songs li {
   color: var(--text-dim);
 }
 
-.save-status.unsaved,
 .save-status.save-status--error { color: var(--accent); }
 
 .repertoire-wrap {
@@ -633,9 +522,6 @@ table.repertoire button.row-delete {
   padding: 0.3rem 0.6rem;
   font-size: 0.72rem;
   border-radius: 6px;
-}
-
-table.repertoire button.row-delete {
   border-color: var(--text-dim);
   color: var(--text-dim);
 }
@@ -726,9 +612,6 @@ table.repertoire button.row-delete:hover {
   max-width: calc(100vw - 2rem);
 }
 .modal-box input[type="url"] { width: 100%; margin-bottom: 1.25rem; }
-.modal-box .field { margin-bottom: 1.25rem; }
-.modal-box .field input { width: 100%; box-sizing: border-box; }
-/* New lead sheet: the modal hugs its narrow, squarer fields. */
 /* Lead Sheets "+": pick leadsheets.dk sheets to import. */
 .modal-box--import { max-width: 460px; display: flex; flex-direction: column; max-height: calc(100vh - 4rem); }
 .modal-box--import .import-status { text-align: center; }
@@ -742,9 +625,11 @@ table.repertoire button.row-delete:hover {
   height: min(353px, calc(100vh - 16rem));
   flex-shrink: 0;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
 }
 .import-list li[hidden] { display: none; }
-.import-list { display: flex; flex-direction: column; gap: 0.3rem; }
 /* Song cards like the Lead Sheets page's; a picked one is highlighted. */
 .import-card {
   display: block;
@@ -773,9 +658,6 @@ table.repertoire button.row-delete:hover {
   line-height: 1.25;
 }
 .import-card__artist { display: block; color: var(--text-dim); font-size: 0.72rem; line-height: 1.25; }
-/* Under the confirm question: what the action does. */
-.modal-box--centered p.confirm-detail { font-weight: 400; margin-top: -0.75rem; max-width: 320px; margin-inline: auto; }
-.modal-box .save-status { display: block; }
 
 /* Modal buttons: one sits bottom right, two take either corner, and
    three take both corners with the middle one centered. Hidden buttons
@@ -797,14 +679,6 @@ table.repertoire button.row-delete:hover {
 button.danger { border-color: var(--accent); color: var(--accent); }
 button.danger:hover { background: var(--accent); color: #12130f; }
 
-/* ---------- Scan ---------- */
-img#preview {
-  max-width: 100%;
-  border-radius: var(--radius);
-  border: 1px solid rgba(255,255,255,0.1);
-  display: none;
-}
-
 /* ---------- Login ---------- */
 .login-wrap {
   display: flex;
@@ -819,9 +693,9 @@ img#preview {
   border-radius: var(--radius);
   padding: 2rem;
   width: 280px;
+  text-align: center;
 }
 
-.login-card { text-align: center; }
 .login-card h1 { margin-top: 0; font-size: 1.6rem; text-align: center; }
 .login-card form { gap: 0.75rem; }
 
@@ -1005,8 +879,6 @@ textarea:focus {
   gap: 0.75rem;
 }
 
-.form-actions button.danger { align-self: center; }
-
 .date-picker { position: relative; }
 
 .date-picker__trigger {
@@ -1027,7 +899,6 @@ textarea:focus {
 .date-picker__trigger:hover { background: var(--surface-alt); color: var(--text); }
 .date-picker.open .date-picker__trigger,
 .date-picker__trigger:focus { outline: none; border-color: var(--accent); }
-.date-picker__trigger--error { border-color: var(--accent); }
 
 .date-picker__panel {
   position: absolute;
@@ -1933,7 +1804,6 @@ button.leadsheet-card__link:hover { background: none; color: inherit; }
 .link-status[hidden] { display: none; }
 .bundle-render .link-box { display: none; }
 
-
 .editor-layout {
   display: flex;
   align-items: flex-start;
@@ -2067,11 +1937,6 @@ button.leadsheet-card__link:hover { background: none; color: inherit; }
 
 .rhythm-builder-drag:active,
 .bars-builder-drag:active { cursor: grabbing; }
-
-#rhythm-builder-reset {
-  padding: 0.25rem 0.55rem;
-  font-size: 0.68rem;
-}
 
 .rhythm-builder-timesig,
 .bars-builder-count {
@@ -2252,15 +2117,6 @@ button.leadsheet-card__link:hover { background: none; color: inherit; }
 .rhythm-menu-item:hover { border-color: var(--accent-2); background: rgba(79,215,209,0.12); }
 .rhythm-menu-item:disabled { opacity: 0.35; pointer-events: none; }
 
-.rhythm-menu-glyph {
-  font-family: 'MuseJazz', serif;
-  font-size: 1.3rem;
-  line-height: 1;
-  min-height: 1.3rem;
-  display: flex;
-  align-items: flex-end;
-}
-
 /* Extra sections under the duration grid (articulation / accidental): a
    heading plus a row of toggle buttons spanning every grid column. The
    button whose value is currently set on the cell shows as pressed. */
@@ -2273,25 +2129,12 @@ button.leadsheet-card__link:hover { background: none; color: inherit; }
   color: var(--text-dim);
 }
 
-.rhythm-menu-row {
-  grid-column: 1 / -1;
-  display: grid;
-  gap: 0.3rem;
-}
-
 .rhythm-menu-item--on { border-color: var(--accent); background: rgba(255,90,78,0.16); }
 
 .rhythm-menu-icon { display: block; overflow: visible; pointer-events: none; }
 .rhythm-menu-icon .el-artic-line { stroke: var(--text); }
 .rhythm-menu-icon .el-artic-dot { fill: var(--text); }
 .rhythm-menu-icon .el-tie { fill: var(--text); }
-
-.rhythm-menu-label {
-  font-size: 0.62rem;
-  color: var(--text-dim);
-  text-align: center;
-  line-height: 1.15;
-}
 
 /* ---------- Edit box (top of the left column) ---------- */
 .edit-box {
@@ -2310,7 +2153,6 @@ button.leadsheet-card__link:hover { background: none; color: inherit; }
   margin-bottom: 0.15rem;
 }
 .eb-head-title { color: var(--text); font-size: 0.82rem; font-weight: 600; }
-.eb-head-hint { font-size: 0.62rem; }
 .eb-empty { line-height: 1.45; }
 .eb-empty p { margin: 0 0 0.4rem; }
 .eb-empty ul { margin: 0; padding-left: 1.1rem; }
@@ -2492,13 +2334,6 @@ button.leadsheet-card__link:hover { background: none; color: inherit; }
 .eb-bar-step .eb-btn--step { padding: 0.1rem 0.35rem; }
 .eb-bar-step .eb-btn:disabled { opacity: 0.35; cursor: default; }
 .eb-hint { font-size: 0.62rem; line-height: 1.35; margin: 0.15rem 0 0.3rem; }
-.eb-details { margin-top: 0.1rem; }
-.eb-details > summary { cursor: pointer; color: var(--text); margin-bottom: 0.3rem; }
-.eb-check-group { margin-bottom: 0.3rem; }
-.eb-check-group-title { font-size: 0.62rem; margin-bottom: 0.15rem; }
-.eb-check-list { display: flex; flex-wrap: wrap; gap: 0.15rem 0.7rem; }
-.eb-check-list label { display: flex; align-items: center; gap: 0.25rem; }
-.eb-check-list input[type="checkbox"] { margin: 0; accent-color: var(--accent); }
 
 @media (max-width: 1000px) {
   .editor-layout { flex-direction: column; align-items: center; }
@@ -2534,7 +2369,6 @@ button.leadsheet-card__link:hover { background: none; color: inherit; }
 .el-chord-hit { fill: transparent; cursor: move; }
 .el-chord-hit:hover { fill: rgba(0,0,0,0.05); }
 .el-text-hit:hover { fill: rgba(0,0,0,0.04); }
-
 
 /* Bars are just barlines -- no enclosing box, no top/bottom edge. Each
    barline is a gently bowed path (not a straight line) for a slightly
@@ -2638,7 +2472,6 @@ button.leadsheet-card__link:hover { background: none; color: inherit; }
 .el-move-handle { fill: #fff; stroke: #1a1815; stroke-width: 1.5; cursor: move; opacity: 0; }
 .el-group:hover .el-move-handle { opacity: 0.85; }
 .el-move-handle:hover { opacity: 1; }
-
 
 /* ---------- Note staff editor (modal) ---------- */
 .staff-editor__box {
@@ -2789,8 +2622,6 @@ button.leadsheet-card__link:hover { background: none; color: inherit; }
      push the gallery wider than the screen. */
   fieldset { min-width: 0; padding: 1rem; }
   .gallery-main { min-width: 0; }
-  form.upload { flex-wrap: wrap; }
-  form.upload input[type="file"] { min-width: 0; max-width: 100%; }
   .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 }
 

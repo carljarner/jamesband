@@ -126,8 +126,7 @@ def _clean_url(value) -> str:
     return url
 
 
-# Kept across a refresh: where the copy came from and what it's connected to.
-SOURCE_FIELDS = ("source_id", "imported_at", "source_updated_at")
+# Kept across a refresh: what the copy is connected to.
 LINK_KEYS = ("repertoire_id", "new_song", "link_auto")
 # leadsheets.dk ids are slugs; they also become file names here.
 SOURCE_ID_RE = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
@@ -206,12 +205,6 @@ def set_link(leadsheet_id: str, repertoire_id: str | None = None, new_song: str 
     sync_song_keys()
     return sheet
 
-
-def delete_leadsheet(leadsheet_id: str) -> None:
-    path = _path(leadsheet_id)
-    if not path.exists():
-        raise KeyError(leadsheet_id)
-    path.unlink()
 
 
 def new_song_links() -> dict[str, dict]:

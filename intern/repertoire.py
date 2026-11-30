@@ -8,7 +8,6 @@ picked by hand.
 """
 
 import json
-import time
 import uuid
 
 import requests
@@ -105,7 +104,6 @@ def add_song(fields: dict) -> dict:
     songs = list_songs()
     songs.append(song)
     _save(songs)
-    data_store.commit_and_push(f"Add repertoire song '{song['title']}'")
     return song
 
 
@@ -128,7 +126,6 @@ def update_song(song_id: str, fields: dict) -> dict:
             elif retitled or not song.get("cover"):
                 song["cover"] = _fetch_cover(song["title"], song["artist"])
             _save(songs)
-            data_store.commit_and_push(f"Update repertoire song '{song['title']}'")
             return song
     raise KeyError(song_id)
 
@@ -139,12 +136,11 @@ def delete_song(song_id: str) -> None:
     if len(remaining) == len(songs):
         raise KeyError(song_id)
     _save(remaining)
-    data_store.commit_and_push("Remove repertoire song")
 
 
 def merge_from_setlist(setlist_songs: list[dict]) -> list[tuple[int, str]]:
     """Overwrite/create repertoire entries from a saved setlist's song rows.
-    One _save + one commit_and_push total. Returns (row_index, new_song_id)
+    One _save total. Returns (row_index, new_song_id)
     for rows that became brand-new entries, so the caller can link them back.
     """
     if not setlist_songs:
@@ -172,7 +168,6 @@ def merge_from_setlist(setlist_songs: list[dict]) -> list[tuple[int, str]]:
             target["cover"] = _fetch_cover(target["title"], target["artist"])
 
     _save(songs)
-    data_store.commit_and_push(f"Sync repertoire from setlist ({len(setlist_songs)} songs)")
     return created
 
 
@@ -187,23 +182,5 @@ def sync_sheet_keys(keys: dict[str, str]) -> list[str]:
             changed.append(song["title"])
     if changed:
         _save(songs)
-        data_store.commit_and_push(f"Take repertoire keys from lead sheets ({', '.join(changed)})")
     return changed
 
-
-def backfill_covers() -> int:
-    """Maintenance helper: fetch cover art for any song that doesn't have
-    one yet (e.g. songs added before cover lookup existed). Returns how
-    many songs were updated."""
-    songs = list_songs()
-    updated = 0
-    for song in songs:
-        if not song.get("cover"):
-            if updated:
-                time.sleep(3)  # iTunes' search endpoint rate-limits at ~20 req/min
-            song["cover"] = _fetch_cover(song.get("title", ""), song.get("artist", ""))
-            updated += 1
-    if updated:
-        _save(songs)
-        data_store.commit_and_push(f"Backfill repertoire cover art ({updated} songs)")
-    return updated

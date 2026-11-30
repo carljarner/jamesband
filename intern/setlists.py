@@ -102,7 +102,6 @@ def sync_sheet_keys(row_key) -> None:
     changed = [s for s in setlists if _apply_sheet_keys(s.get("songs", []), row_key)]
     if changed:
         _save(setlists)
-        data_store.commit_and_push(f"Take setlist keys from lead sheets ({len(changed)} gigs)")
 
 
 def add_setlist(fields: dict, songs: list) -> dict:
@@ -112,7 +111,6 @@ def add_setlist(fields: dict, songs: list) -> dict:
     setlists = list_setlists()
     setlists.append(setlist)
     _save(setlists)
-    data_store.commit_and_push(f"Add setlist '{setlist['venue'] or setlist['date']}'")
     return setlist
 
 
@@ -126,7 +124,6 @@ def update_setlist(setlist_id: str, fields: dict, songs: list) -> dict:
             if songs is not None:
                 setlist["songs"] = _clean_songs(songs)
             _save(setlists)
-            data_store.commit_and_push(f"Update setlist '{setlist['venue'] or setlist['date']}'")
             return setlist
     raise KeyError(setlist_id)
 
@@ -137,7 +134,6 @@ def delete_setlist(setlist_id: str) -> None:
     if len(remaining) == len(setlists):
         raise KeyError(setlist_id)
     _save(remaining)
-    data_store.commit_and_push("Remove setlist")
 
 
 def add_to_repertoire(setlist_id: str) -> dict:
@@ -164,9 +160,6 @@ def add_to_repertoire(setlist_id: str) -> dict:
                 if row.get("type") == "song" and not row.get("repertoire_id"):
                     row["repertoire_id"] = new_ids.get(_fold(row.get("title"))) or None
         _save(setlists_all)
-        data_store.commit_and_push(
-            f"Link new repertoire songs to setlist '{target['venue'] or target['date']}'"
-        )
     return {"song_count": len(target["songs"]), "created_count": len(created)}
 
 
