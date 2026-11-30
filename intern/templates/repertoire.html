@@ -41,7 +41,7 @@
         <td><input type="text" data-field="title" value="{{ song.title }}"{% if read_only %} readonly{% endif %} /></td>
         <td><input type="text" data-field="artist" value="{{ song.artist }}"{% if read_only %} readonly{% endif %} /></td>
         <td><input type="text" data-field="year" value="{{ song.year }}"{% if read_only %} readonly{% endif %} /></td>
-        <td class="select-cell" data-select="key" data-value="{{ song.key }}"></td>
+        <td class="select-cell" data-select="key" data-value="{{ song.key }}"{% if song.id in sheet_keys %} data-from-sheet{% endif %}></td>
         {% for singer in ("signe", "jonas", "duet") %}
         <td class="select-cell" data-select="{{ singer }}" data-value="{{ '' if song[singer] is none else song[singer] }}"></td>
         {% endfor %}
@@ -109,6 +109,14 @@
     select.disabled = !!window.READ_ONLY;
     td.textContent = '';
     td.appendChild(select);
+    if (field === 'key' && 'fromSheet' in td.dataset) lockKey(select);
+  }
+
+  // A song with a lead sheet takes the sheet's key, so it can't be picked here.
+  function lockKey(select) {
+    select.disabled = true;
+    select.classList.add('key-from-sheet');
+    select.title = 'From the lead sheet';
   }
 
   function refreshOffsetLabels(row) {
@@ -279,6 +287,12 @@
       }
       const song = await resp.json();
       tr.dataset.id = song.id;
+      if (song.key_from_sheet) {
+        const keySelect = tr.querySelector('[data-field="key"]');
+        keySelect.value = song.key;
+        lockKey(keySelect);
+        refreshOffsetLabels(tr);
+      }
       setBaseline(tr);
       refreshDirty(tr);
       applySort();

@@ -3,7 +3,9 @@ and the songs played, built by picking songs from the repertoire or adding
 one-off songs that aren't in it. Song entries are a snapshot at add time
 (same shape as a repertoire row, plus which singer's transposition applies
 at this gig), not a live join against the repertoire, so editing a
-repertoire song later doesn't rewrite gig history.
+repertoire song later doesn't rewrite gig history. The exception is the
+key of a song with a lead sheet: that's always the sheet's (see
+leadsheets.row_key), on past gigs too.
 """
 
 import uuid
@@ -67,7 +69,40 @@ def _clean_songs(songs) -> list[dict]:
         entry["type"] = "song"
         if entry["title"]:
             cleaned.append(entry)
+    _apply_sheet_keys(cleaned, _row_key())
     return cleaned
+
+
+def _row_key():
+    """leadsheets.row_key(), imported here because leadsheets imports this
+    module."""
+    import leadsheets
+
+    return leadsheets.row_key()
+
+
+def _apply_sheet_keys(rows: list[dict], row_key) -> bool:
+    """Give every song row with a lead sheet that sheet's key; True if any
+    changed."""
+    changed = False
+    for row in rows:
+        if row.get("type") == "break":
+            continue
+        key = row_key(row)
+        if key and row.get("key", "") != key:
+            row["key"] = key
+            changed = True
+    return changed
+
+
+def sync_sheet_keys(row_key) -> None:
+    """Give every gig's song rows their lead sheet's key, given
+    leadsheets.row_key(). Saves only when one changed."""
+    setlists = list_setlists()
+    changed = [s for s in setlists if _apply_sheet_keys(s.get("songs", []), row_key)]
+    if changed:
+        _save(setlists)
+        data_store.commit_and_push(f"Take setlist keys from lead sheets ({len(changed)} gigs)")
 
 
 def add_setlist(fields: dict, songs: list) -> dict:

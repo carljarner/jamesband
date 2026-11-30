@@ -481,9 +481,8 @@ ul.songs li {
 .modal-box p.video-error { margin: 0 0 1rem; }
 #video-modal .upload-progress { margin-top: 0; }
 /* Remove in the left corner, Replace in the right; Upload alone sits right. */
-.video-actions { justify-content: space-between; }
-.video-actions > :only-child,
-.video-actions > [hidden] + button { margin-left: auto; }
+.modal-actions.video-actions { justify-content: flex-start; }
+#video-replace { margin-left: auto; }
 #video-modal [hidden],
 .gallery-upload [hidden] { display: none; }
 
@@ -3387,7 +3386,8 @@ body.read-only .preview-slot:disabled:hover .preview-slot__label { color: var(--
 body.read-only table.repertoire input[readonly]:hover,
 body.read-only table.repertoire select:disabled:hover { border-color: transparent; background: transparent; }
 /* A key taken from the song's lead sheet reads as plain text, not a dropdown. */
-table.repertoire select.key-from-sheet { opacity: 1; color: var(--text); -webkit-text-fill-color: currentColor; cursor: default; }
-table.repertoire select.key-from-sheet:hover { border-color: transparent; background: transparent; }
+select.key-from-sheet { appearance: none; -webkit-appearance: none; opacity: 1; color: var(--text); -webkit-text-fill-color: currentColor; cursor: default; }
+table.repertoire select.key-from-sheet:hover,
+table.setlist-table select.key-from-sheet:hover { border-color: transparent; background: transparent; }
 body.read-only table.repertoire select:disabled { opacity: 1; color: var(--text); -webkit-text-fill-color: currentColor; cursor: default; }
 body.read-only .cover-edit:disabled { cursor: default; box-shadow: none; }

@@ -1,6 +1,10 @@
 """Feature 4: repertoire -- the band's known-song list, editable like a
 spreadsheet. Signe/Jonas/Duet hold each singer's transposition for a song
 (half-steps from its key) once they've actually sung it; None until then.
+
+A song connected to a lead sheet takes its key from the sheet and can't be
+given another one (see sheet_keys); only a song without one has its key
+picked by hand.
 """
 
 import json
@@ -28,6 +32,19 @@ def clean_field(field: str, value):
     if field in OFFSET_FIELDS:
         return chords.clean_offset(value)
     return str(value or "").strip()
+
+
+def sheet_keys() -> dict[str, str]:
+    """{song id: key} for every song whose key comes from its lead sheet.
+    Imported here rather than at the top: leadsheets imports this module."""
+    import leadsheets
+
+    return leadsheets.song_keys()
+
+
+def _apply_sheet_key(song: dict, keys: dict[str, str]) -> None:
+    if song.get("id") in keys:
+        song["key"] = keys[song["id"]]
 
 
 def list_songs() -> list[dict]:
@@ -80,6 +97,8 @@ def _save(songs: list[dict]) -> None:
 
 
 def add_song(fields: dict) -> dict:
+    """A brand-new song isn't connected to a lead sheet yet; once one is,
+    sync_sheet_keys gives it the sheet's key."""
     song = {"id": uuid.uuid4().hex[:8]}
     song.update({field: clean_field(field, fields.get(field)) for field in FIELDS})
     song["cover"] = _fetch_cover(song["title"], song["artist"])
@@ -101,6 +120,7 @@ def update_song(song_id: str, fields: dict) -> dict:
                     if field in ("title", "artist") and new_value != song.get(field):
                         retitled = True
                     song[field] = new_value
+            _apply_sheet_key(song, sheet_keys())
             if "cover" in fields:
                 # An explicit cover (e.g. a manual fix in the UI) always wins
                 # over auto-lookup, even if the title/artist also changed.
@@ -132,6 +152,7 @@ def merge_from_setlist(setlist_songs: list[dict]) -> list[tuple[int, str]]:
 
     songs = list_songs()
     by_id = {song["id"]: song for song in songs}
+    keys = sheet_keys()
     created: list[tuple[int, str]] = []
 
     for idx, row in enumerate(setlist_songs):
@@ -146,12 +167,28 @@ def merge_from_setlist(setlist_songs: list[dict]) -> list[tuple[int, str]]:
         prev_title, prev_artist = target.get("title"), target.get("artist")
         for field in FIELDS:
             target[field] = clean_field(field, row.get(field))
+        _apply_sheet_key(target, keys)
         if target["title"] != prev_title or target["artist"] != prev_artist or not target.get("cover"):
             target["cover"] = _fetch_cover(target["title"], target["artist"])
 
     _save(songs)
     data_store.commit_and_push(f"Sync repertoire from setlist ({len(setlist_songs)} songs)")
     return created
+
+
+def sync_sheet_keys(keys: dict[str, str]) -> list[str]:
+    """Give every song in `keys` ({song id: its lead sheet's key}) that key.
+    Saves and commits only when one changed; returns the changed titles."""
+    songs = list_songs()
+    changed = []
+    for song in songs:
+        if song["id"] in keys and song.get("key", "") != keys[song["id"]]:
+            song["key"] = keys[song["id"]]
+            changed.append(song["title"])
+    if changed:
+        _save(songs)
+        data_store.commit_and_push(f"Take repertoire keys from lead sheets ({', '.join(changed)})")
+    return changed
 
 
 def backfill_covers() -> int:

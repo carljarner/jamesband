@@ -18,15 +18,23 @@ copies (see leadsheets_remote.py), brought up to date by refresh_sheets().
 before the import have no source_id, but they were the seed of
 leadsheets.dk under the same ids, so their own id stands in for it
 (source_of).
+
+A connected song's key is the sheet's key, in the repertoire and on every
+gig's setlist: song_keys() and row_key() give it, and sync_song_keys()
+writes it into both whenever a sheet is imported, refreshed or
+(re)connected.
 """
 
 import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Callable
 
 import chords
 import data_store
+import repertoire
+import setlists
 import song_links
 
 LEADSHEETS_DIR = "leadsheets"
@@ -195,6 +203,7 @@ def set_link(leadsheet_id: str, repertoire_id: str | None = None, new_song: str 
     sheet = get_leadsheet(leadsheet_id)
     song_links.apply_link(sheet, list_leadsheets(), repertoire_id, new_song, "lead sheet")
     _save(sheet)
+    sync_song_keys()
     return sheet
 
 
@@ -217,5 +226,46 @@ def links() -> dict[str, dict]:
 
 def auto_link() -> None:
     """Connect sheets whose connection was never decided by title (see
-    song_links.auto_link)."""
+    song_links.auto_link), then bring the songs' keys in line with their
+    sheets. Every route that imports, refreshes or shows sheets runs it."""
     song_links.auto_link(list_leadsheets(), _save)
+    sync_song_keys()
+
+
+def sheet_key(sheet: dict) -> str:
+    """The sheet's key spelled the repertoire's way ("Gb" -> "F#", "F#
+    minor" -> "F#m"), or "" when it has none that can be read."""
+    parsed = chords.read_key(sheet.get("key"))
+    return chords.key_name(*parsed) if parsed else ""
+
+
+def song_keys() -> dict[str, str]:
+    """{repertoire song id: key} for every song connected to a sheet with a
+    key. Those songs' keys are the sheet's and can't be changed by hand; a
+    song whose sheet has no key keeps its own."""
+    keys = {}
+    for song_id, sheet in links().items():
+        key = sheet_key(sheet)
+        if key:
+            keys[song_id] = key
+    return keys
+
+
+def row_key() -> Callable[[dict], str]:
+    """A function giving a setlist row's key from its sheet (found the way
+    the gig's lead sheet PDF finds it, see song_links.row_finder), or ""
+    when it has no sheet with a key and so keeps its own."""
+    find = song_links.row_finder(list_leadsheets())
+
+    def key(row: dict) -> str:
+        sheet = find(row)
+        return sheet_key(sheet) if sheet else ""
+
+    return key
+
+
+def sync_song_keys() -> None:
+    """Give every connected song, in the repertoire and on every gig, its
+    sheet's key."""
+    repertoire.sync_sheet_keys(song_keys())
+    setlists.sync_sheet_keys(row_key())

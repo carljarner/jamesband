@@ -87,6 +87,16 @@
   const lastSingers = {{ last_singers_json|safe }};
   const gigId = "{{ setlist.id }}";
   const lyricsIndex = {{ lyrics_index_json|safe }};
+  const sheetKeys = {{ sheet_keys_json|safe }};
+
+  // A song with a lead sheet takes the sheet's key, so it can't be picked
+  // here. Rows are matched to sheets the way the gig's lead sheet PDF does
+  // (song_links.row_finder): by repertoire song, else by title.
+  function sheetKeyFor(song) {
+    if (song.type === 'break') return '';
+    if (song.repertoire_id) return sheetKeys.by_song[song.repertoire_id] || '';
+    return sheetKeys.by_title[String(song.title || '').trim().toLowerCase()] || '';
+  }
 
   /* ---------- Collapsible top boxes ----------
      Clicking any box's title row opens or closes all three together. They
@@ -360,6 +370,13 @@
       if (field === 'title') renderNewSongList();
       scheduleSave();
     });
+    // A retitled song may now match a lead sheet, which sets its key.
+    if (field === 'title') {
+      input.addEventListener('change', () => {
+        const key = sheetKeyFor(song);
+        if (key && key !== song.key) { song.key = key; renderTable(); }
+      });
+    }
     td.appendChild(input);
     return td;
   }
@@ -389,7 +406,14 @@
   // lands on, so changing the key re-renders the row's labels.
   function makeKeyCell(song) {
     const td = document.createElement('td');
+    const fromSheet = sheetKeyFor(song);
+    if (fromSheet) song.key = fromSheet;
     const select = Keys.makeKeySelect(song.key);
+    if (fromSheet) {
+      select.disabled = true;
+      select.classList.add('key-from-sheet');
+      select.title = 'From the lead sheet';
+    }
     select.addEventListener('change', () => {
       song.key = select.value;
       renderTable();

@@ -201,8 +201,22 @@ def _lyrics_index() -> dict:
     return {"by_song": {rep_id: d["id"] for rep_id, d in song_links.links(docs).items()}, "by_title": by_title}
 
 
+def _sheet_key_index() -> dict:
+    """Which songs take their key from a lead sheet, for the setlist
+    editor: {by_song: {repertoire id: key}, by_title: {folded title: key}},
+    rows matched the way song_links.row_finder() does."""
+    docs = leadsheets.list_leadsheets()
+    by_title = {song_links.fold(d["title"]): leadsheets.sheet_key(d) for d in docs}
+    by_title.update({t: leadsheets.sheet_key(d) for t, d in song_links.new_song_links(docs).items()})
+    return {
+        "by_song": repertoire.sheet_keys(),
+        "by_title": {title: key for title, key in by_title.items() if key},
+    }
+
+
 @app.get("/gigs/{gig_id}/setlist", response_class=HTMLResponse)
 async def setlist_editor_page(request: Request, gig_id: str):
+    leadsheets.auto_link()
     try:
         gig = setlists.get_setlist(gig_id)
     except KeyError:
@@ -217,6 +231,7 @@ async def setlist_editor_page(request: Request, gig_id: str):
             "new_songs_json": json.dumps(leadsheets.upcoming_new_songs()),
             "last_singers_json": json.dumps(setlists.last_singers(gig_id)).replace("</", "<\\/"),
             "lyrics_index_json": json.dumps(_lyrics_index()).replace("</", "<\\/"),
+            "sheet_keys_json": json.dumps(_sheet_key_index()).replace("</", "<\\/"),
         },
     )
 
@@ -236,15 +251,21 @@ async def setlist_editor_save(gig_id: str, songs: str = Form("[]")):
 @app.post("/setlist/{gig_id}/add-to-repertoire")
 async def setlist_add_to_repertoire(gig_id: str):
     try:
-        return setlists.add_to_repertoire(gig_id)
+        result = setlists.add_to_repertoire(gig_id)
     except KeyError:
         raise HTTPException(status_code=404)
+    # A song that just joined the repertoire may take over a sheet (and its key).
+    leadsheets.auto_link()
+    return result
 
 
 @app.get("/repertoire", response_class=HTMLResponse)
 async def repertoire_page(request: Request):
+    leadsheets.auto_link()
     return templates.TemplateResponse(
-        request, "repertoire.html", {"songs": repertoire.list_songs()}
+        request,
+        "repertoire.html",
+        {"songs": repertoire.list_songs(), "sheet_keys": repertoire.sheet_keys()},
     )
 
 
@@ -254,9 +275,15 @@ async def repertoire_create(request: Request):
     if not str(body.get("title") or "").strip():
         return Response(content="Song title can't be empty.", status_code=400)
     try:
-        return repertoire.add_song(body)
+        song = repertoire.add_song(body)
     except ValueError as exc:
         return Response(content=str(exc), status_code=400)
+    # A sheet with the same title connects to it now, and gives it its key.
+    leadsheets.auto_link()
+    sheet_key = repertoire.sheet_keys().get(song["id"])
+    if sheet_key:
+        song["key"] = sheet_key
+    return {**song, "key_from_sheet": bool(sheet_key)}
 
 
 @app.post("/repertoire/{song_id}")
