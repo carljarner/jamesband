@@ -21,8 +21,8 @@ in git:
 
 The gig calendar is public too: `https://intern.jamesband.dk/gigs.ics`
 (the calendar button on the Gigs page shows it). Calendar apps can't log in,
-so it carries only each gig's date, start and end time, and venue, never
-lineup or notes. It only has gigs from 29 Nov 2026 onward (`CALENDAR_START`
+so it carries only each gig's date, start time (events run until 23:59)
+and venue, never lineup or notes. It only has gigs from 29 Nov 2026 onward (`CALENDAR_START`
 in `intern/gig_calendar.py`), and gigs stay in it after they've happened.
 
 All other intern data is behind the login.

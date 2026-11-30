@@ -260,17 +260,10 @@ async def gigs_page(request: Request):
     )
 
 
-def _gig_times(start_time: str, end_time: str) -> dict:
-    return {
-        "start_time": gig_calendar.clean_time(start_time),
-        "end_time": gig_calendar.clean_time(end_time),
-    }
-
-
 @app.get("/gigs.ics")
 async def gigs_calendar(request: Request):
     # Public (see require_login): calendar apps can't log in. It only
-    # carries dates, times and venues, never lineup or notes.
+    # carries dates, start times and venues, never lineup or notes.
     return Response(
         content=gig_calendar.build_ics(setlists.list_setlists(), _site_url(request)),
         media_type="text/calendar; charset=utf-8",
@@ -287,7 +280,6 @@ async def gigs_new_page(request: Request):
 async def gigs_create(
     date: str = Form(...),
     start_time: str = Form(""),
-    end_time: str = Form(""),
     venue: str = Form(""),
     lineup: str = Form(""),
     notes: str = Form(""),
@@ -295,11 +287,11 @@ async def gigs_create(
     if not date.strip():
         return Response(content="Date can't be empty.", status_code=400)
     try:
-        times = _gig_times(start_time, end_time)
+        start_time = gig_calendar.clean_time(start_time)
     except ValueError as err:
         return Response(content=str(err), status_code=400)
     setlist_record = setlists.add_setlist(
-        {"date": date, **times, "venue": venue, "lineup": lineup, "notes": notes}, []
+        {"date": date, "start_time": start_time, "venue": venue, "lineup": lineup, "notes": notes}, []
     )
     return setlist_record
 
@@ -322,7 +314,6 @@ async def gigs_update(
     gig_id: str,
     date: str = Form(...),
     start_time: str = Form(""),
-    end_time: str = Form(""),
     venue: str = Form(""),
     lineup: str = Form(""),
     notes: str = Form(""),
@@ -330,13 +321,13 @@ async def gigs_update(
     if not date.strip():
         return Response(content="Date can't be empty.", status_code=400)
     try:
-        times = _gig_times(start_time, end_time)
+        start_time = gig_calendar.clean_time(start_time)
     except ValueError as err:
         return Response(content=str(err), status_code=400)
     try:
         setlists.update_setlist(
             gig_id,
-            {"date": date, **times, "venue": venue, "lineup": lineup, "notes": notes},
+            {"date": date, "start_time": start_time, "venue": venue, "lineup": lineup, "notes": notes},
             None,
         )
     except KeyError:

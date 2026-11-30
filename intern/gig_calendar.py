@@ -2,8 +2,8 @@
 calendar apps (Apple Calendar, Google Calendar, Outlook).
 
 The feed is public (/gigs.ics, no login, since calendar apps can't log in),
-so it only carries each gig's date, times and venue. Lineup and notes stay
-behind the login.
+so it only carries each gig's date, start time and venue. Lineup and notes
+stay behind the login.
 """
 
 import re
@@ -17,6 +17,7 @@ CALENDAR_START = "2026-11-29"
 
 CALENDAR_NAME = "James Band gigs"
 LOCAL_TZ = ZoneInfo("Europe/Copenhagen")
+END_OF_DAY = "23:59"
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
@@ -24,7 +25,7 @@ def clean_time(value: str) -> str:
     """'' or 'HH:MM'; raises ValueError for anything else."""
     value = (value or "").strip()[:5]
     if value and not TIME_RE.match(value):
-        raise ValueError("Times must look like 20:00.")
+        raise ValueError("The start time must look like 20:00.")
     return value
 
 
@@ -62,21 +63,19 @@ def _utc(day: date, hhmm: str) -> datetime:
     return local.astimezone(timezone.utc)
 
 
-def _when(day: date, start: str, end: str) -> list[str]:
+def _when(day: date, start: str) -> list[str]:
     """DTSTART/DTEND lines: an all-day event without a start time, otherwise
-    times in UTC. An end time at or before the start (20:00 to 01:00) is
-    after midnight; with no end time the event has no length."""
+    from the start time to 23:59 that day (the band doesn't track end times)."""
     if not start:
         return [
             f"DTSTART;VALUE=DATE:{day.strftime('%Y%m%d')}",
             f"DTEND;VALUE=DATE:{(day + timedelta(days=1)).strftime('%Y%m%d')}",
         ]
     fmt = "%Y%m%dT%H%M%SZ"
-    lines = [f"DTSTART:{_utc(day, start).strftime(fmt)}"]
-    if end:
-        end_day = day + timedelta(days=1) if end <= start else day
-        lines.append(f"DTEND:{_utc(end_day, end).strftime(fmt)}")
-    return lines
+    return [
+        f"DTSTART:{_utc(day, start).strftime(fmt)}",
+        f"DTEND:{_utc(day, max(start, END_OF_DAY)).strftime(fmt)}",
+    ]
 
 
 def build_ics(gigs: list[dict], base_url: str) -> str:
@@ -98,7 +97,6 @@ def build_ics(gigs: list[dict], base_url: str) -> str:
         try:
             day = date.fromisoformat(gig["date"])
             start = clean_time(gig.get("start_time", ""))
-            end = clean_time(gig.get("end_time", "")) if start else ""
         except (KeyError, ValueError):
             continue
         venue = (gig.get("venue") or "").strip()
@@ -106,7 +104,7 @@ def build_ics(gigs: list[dict], base_url: str) -> str:
             "BEGIN:VEVENT",
             f"UID:{gig['id']}@intern.jamesband.dk",
             f"DTSTAMP:{stamp}",
-            *_when(day, start, end),
+            *_when(day, start),
             f"SUMMARY:{_escape(f'James Band: {venue}' if venue else 'James Band gig')}",
             f"URL:{base_url}/gigs/{gig['id']}",
             "END:VEVENT",
