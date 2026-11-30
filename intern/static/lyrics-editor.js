@@ -494,7 +494,7 @@
       }
       if (!resp.ok) {
         const message = await resp.text();
-        const error = new Error(message || 'Couldn’t save');
+        const error = new Error(message || "Couldn't save.");
         error.permanent = resp.status === 400;
         throw error;
       }
@@ -507,7 +507,7 @@
       setStatus(dirty ? '' : 'Saved');
     } catch (err) {
       dirty = true;
-      setStatus(err.permanent ? err.message : 'Couldn’t save. Trying again…', true);
+      setStatus(err.permanent ? err.message : "Couldn't save. Trying again…", true);
       if (!err.permanent) saveTimer = setTimeout(save, RETRY_DELAY);
     } finally {
       saving = false;
@@ -582,7 +582,7 @@
         item.disabled = true;
         item.title = `Has lyrics: ${takenBy}`;
       } else if (on) {
-        item.title = 'Connected -- pick it again to disconnect';
+        item.title = 'Connected. Pick it again to disconnect.';
       }
       item.addEventListener('click', () => pickSong(on ? '' : itemValue));
       songList.appendChild(item);
@@ -614,7 +614,7 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(link),
       }).catch(() => null);
       if (!resp || !resp.ok) {
-        setStatus((resp && await resp.text()) || 'Couldn’t connect the song', true);
+        setStatus((resp && await resp.text()) || "Couldn't connect the song.", true);
         return;
       }
     }
@@ -704,7 +704,7 @@
   async function getPdfFile() {
     if (pdfFile) return pdfFile;
     const resp = await fetch(pdfUrl());
-    if (!resp.ok) throw new Error('Couldn’t make the PDF');
+    if (!resp.ok) throw new Error("Couldn't make the PDF.");
     const name = (fieldText(titleEl) || 'Lyrics').replace(/[\\/:*?"<>|]+/g, '').trim() || 'Lyrics';
     pdfFile = new File([await resp.blob()], `${name}.pdf`, { type: 'application/pdf' });
     return pdfFile;

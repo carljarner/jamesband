@@ -18,8 +18,8 @@
 
 <div id="subscribe-modal" class="modal-overlay" hidden>
   <div class="modal-box modal-box--wide modal-box--subscribe" role="dialog" aria-labelledby="subscribe-heading">
-    <button type="button" id="subscribe-close" class="modal-close" aria-label="Close">&times;</button>
-    <p id="subscribe-heading" class="subscribe-heading">Subscribe to the calendar</p>
+    <button type="button" class="modal-close" aria-label="Close">&times;</button>
+    <p id="subscribe-heading" class="modal-heading">Subscribe to the calendar</p>
     <p class="subscribe-hint">Add the link below as a calendar subscription, and your calendar app keeps up with all gigs from {{ calendar_start|dadate }} onward by itself: Google Calendar ("From URL"), Apple Calendar ("New Calendar Subscription") or Outlook ("Subscribe from web").</p>
     <input type="text" id="subscribe-url" class="subscribe-url" value="{{ calendar_url }}" readonly aria-label="Calendar link" />
     <div class="modal-actions">
@@ -35,12 +35,8 @@
     const modal = document.getElementById('subscribe-modal');
     const urlInput = document.getElementById('subscribe-url');
     const copyBtn = document.getElementById('subscribe-copy');
-    const close = () => { modal.hidden = true; };
 
     document.getElementById('subscribe-open').addEventListener('click', () => { modal.hidden = false; });
-    document.getElementById('subscribe-close').addEventListener('click', close);
-    modal.addEventListener('click', e => { if (e.target === modal) close(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) close(); });
     urlInput.addEventListener('focus', () => urlInput.select());
 
     let resetTimer = null;

@@ -466,10 +466,6 @@ ul.songs li {
 
 .picker-empty { margin-top: 0.5rem; }
 
-/* Modals closed by the small x in the top right corner (.modal-close). */
-.modal-box--closable { position: relative; }
-.modal-box .modal-heading { font-weight: 600; margin: 0 2.5rem 1rem 0; }
-
 .video-current video {
   display: block;
   width: 100%;
@@ -702,7 +698,10 @@ table.repertoire button.row-delete:hover {
 
 .modal-overlay[hidden] { display: none; }
 
+/* Every modal closes on the x in its top right corner (.modal-close), on
+   Escape and on a click outside it (static/ui.js). */
 .modal-box {
+  position: relative;
   background: var(--surface);
   border: 1px solid rgba(255,255,255,0.12);
   border-radius: var(--radius);
@@ -713,8 +712,11 @@ table.repertoire button.row-delete:hover {
 }
 
 .modal-box p { margin: 0 0 1.25rem; }
+.modal-box .modal-heading { font-weight: 600; margin: 0 2.5rem 1rem 0; }
 .modal-box--centered { max-width: 380px; }
 .modal-box--centered p { text-align: center; font-weight: 600; }
+/* A centred question keeps clear of the x on both sides, so it stays centred. */
+.modal-box--centered > .modal-close + p { margin-inline: 2rem; }
 .modal-box--wide { max-width: 540px; }
 /* Delete confirmations: as wide as the question on one line (at least
    260px), wrapping only if that's wider than the screen. */
@@ -729,7 +731,6 @@ table.repertoire button.row-delete:hover {
 /* New lead sheet: the modal hugs its narrow, squarer fields. */
 /* Lead Sheets "+": pick leadsheets.dk sheets to import. */
 .modal-box--import { max-width: 460px; display: flex; flex-direction: column; max-height: calc(100vh - 4rem); }
-.modal-box--import .import-heading { font-weight: 600; margin-bottom: 0.75rem; text-align: center; }
 .modal-box--import .import-status { text-align: center; }
 .modal-box .import-search { width: 100%; box-sizing: border-box; border-radius: var(--radius); margin-bottom: 0.75rem; }
 .modal-box .import-status { margin: 0 0 1rem; font-weight: 400; }
@@ -882,8 +883,6 @@ img#preview {
 .setlists-toolbar > h1 { margin-top: 0; }
 
 /* Gigs calendar button: a subscribe box like matrevy.dk's calendar. */
-.modal-box--subscribe { position: relative; }
-.modal-box--subscribe .subscribe-heading { font-weight: 600; margin: 0 2rem 0.75rem 0; }
 .modal-box--subscribe .subscribe-hint { font-size: 0.9rem; margin-bottom: 1rem; }
 .modal-box--subscribe .subscribe-url { width: 100%; box-sizing: border-box; margin-bottom: 1.25rem; font-size: 0.85rem; }
 .modal-close {
@@ -1651,8 +1650,7 @@ table.setlist-table tr.setlist-break-row:hover .setlist-break-cell__delete { opa
 .leadsheets-menu > button[hidden] { display: none; }
 
 /* Custom lead sheets modal: a scrolling list of songs to pick from. */
-.modal-box--custom { position: relative; max-width: 480px; display: flex; flex-direction: column; max-height: calc(100vh - 4rem); box-sizing: border-box; }
-.modal-box .custom-heading { margin: 0 2.5rem 0.75rem 0; font-weight: 600; }
+.modal-box--custom { max-width: 480px; display: flex; flex-direction: column; max-height: calc(100vh - 4rem); box-sizing: border-box; }
 .custom-list {
   list-style: none;
   margin: 0 0 1.25rem;

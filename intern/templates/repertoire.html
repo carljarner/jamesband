@@ -17,7 +17,7 @@
     <thead>
       <tr>
         <th>Cover</th>
-        <th class="sortable" data-field="title">Songs<span class="sort-arrow"></span></th>
+        <th class="sortable" data-field="title">Title<span class="sort-arrow"></span></th>
         <th class="sortable" data-field="artist">Artist<span class="sort-arrow"></span></th>
         <th class="sortable" data-field="year">Year<span class="sort-arrow"></span></th>
         <th>Key</th>
@@ -47,7 +47,7 @@
         {% endfor %}
         <td><input type="text" data-field="indstilling" value="{{ song.indstilling }}"{% if read_only %} readonly{% endif %} /></td>
         <td class="actions band-only">
-          <button type="button" class="row-delete">&times;</button>
+          <button type="button" class="row-delete" title="Remove from the repertoire" aria-label="Remove from the repertoire">&times;</button>
         </td>
       </tr>
       {% endfor %}
@@ -58,21 +58,22 @@
 <button type="button" id="add-song" class="add-row-btn band-only" title="Add a song" aria-label="Add a song">+</button>
 
 <div id="confirm-modal" class="modal-overlay" hidden>
-  <div class="modal-box modal-box--centered modal-box--confirm">
+  <div class="modal-box modal-box--centered modal-box--confirm" role="dialog" aria-labelledby="confirm-text">
+    <button type="button" class="modal-close" aria-label="Close">&times;</button>
     <p id="confirm-text">Remove this song from the repertoire?</p>
     <div class="modal-actions">
-      <button type="button" id="confirm-cancel" class="btn-small">Cancel</button>
       <button type="button" id="confirm-ok" class="danger btn-small">Remove</button>
     </div>
   </div>
 </div>
 
 <div id="cover-modal" class="modal-overlay" hidden>
-  <div class="modal-box modal-box--centered modal-box--wide">
-    <p>Cover image URL</p>
-    <input type="url" id="cover-modal-input" placeholder="https://..." />
+  <div class="modal-box modal-box--centered modal-box--wide" role="dialog" aria-labelledby="cover-modal-heading">
+    <button type="button" class="modal-close" aria-label="Close">&times;</button>
+    <p id="cover-modal-heading">Cover image URL</p>
+    <input type="url" id="cover-modal-input" placeholder="https://…" aria-label="Cover image URL" />
     <div class="modal-actions">
-      <button type="button" id="cover-modal-save" class="primary">Done</button>
+      <button type="button" id="cover-modal-save" class="primary btn-small">Done</button>
     </div>
   </div>
 </div>
@@ -257,6 +258,8 @@
     delBtn.type = 'button';
     delBtn.className = 'row-delete';
     delBtn.innerHTML = '&times;';
+    delBtn.title = 'Remove from the repertoire';
+    delBtn.setAttribute('aria-label', 'Remove from the repertoire');
     actionsTd.appendChild(delBtn);
     tr.appendChild(actionsTd);
     body.appendChild(tr);
@@ -281,7 +284,7 @@
         body: JSON.stringify(fields),
       });
       if (!resp.ok) {
-        alert('Failed to add song: ' + await resp.text());
+        UI.toast(`Couldn't add the song: ${await resp.text()}`, true);
         committed = false;
         return;
       }
@@ -321,11 +324,7 @@
     modal.hidden = false;
   });
 
-  modal.addEventListener('click', e => {
-    if (e.target === modal) closeModal();
-  });
-
-  document.getElementById('confirm-cancel').addEventListener('click', closeModal);
+  modal.addEventListener('modal:closed', () => { pendingDeleteRow = null; });
 
   document.getElementById('confirm-ok').addEventListener('click', async () => {
     const row = pendingDeleteRow;
@@ -339,7 +338,7 @@
       row.remove();
       updateCount();
     } else {
-      alert('Failed to delete: ' + await resp.text());
+      UI.toast(`Couldn't remove the song: ${await resp.text()}`, true);
     }
   });
 
@@ -371,9 +370,7 @@
     coverModalInput.focus();
   });
 
-  coverModal.addEventListener('click', e => {
-    if (e.target === coverModal) closeCoverModal();
-  });
+  coverModal.addEventListener('modal:closed', () => { coverModalRow = null; });
 
   document.getElementById('cover-modal-save').addEventListener('click', saveCoverModal);
 
@@ -416,13 +413,13 @@
       headers: { 'Content-Type': 'application/json' },
       body: sent,
     }).then(async resp => {
-      if (!resp.ok) throw new Error((await resp.text()) || 'Failed to save.');
+      if (!resp.ok) throw new Error((await resp.text()) || "Couldn't save.");
       row.dataset.baseline = sent;
       refreshDirty(row);
       rowFailed.delete(row);
     }).catch(err => {
       rowFailed.add(row);
-      setStatus(err.message || 'Failed to save.', true);
+      setStatus(err.message || "Couldn't save.", true);
     }).finally(() => {
       rowSaving.delete(row);
       if (rowAgain.delete(row)) saveRow(row);

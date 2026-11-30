@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Setlist &middot; {{ setlist.venue or setlist.date }}{% endblock %}
+{% block title %}Setlist &middot; {{ setlist.venue or setlist.date|dadate }}{% endblock %}
 {% block container_class %}container--full{% endblock %}
 {% block content %}
 <p><a class="back" href="/gigs/{{ setlist.id }}">&larr; {{ setlist.venue or "Untitled gig" }} &middot; {{ setlist.date|dadate }}</a></p>
@@ -463,7 +463,7 @@
         cell.className = 'setlist-break-cell';
         cell.colSpan = 9;
         cell.innerHTML = '<span class="setlist-break-cell__bar"></span>' +
-          '<button type="button" class="setlist-break-cell__delete" title="Remove pause">&times;</button>';
+          '<button type="button" class="setlist-break-cell__delete" title="Remove pause" aria-label="Remove pause">&times;</button>';
         cell.querySelector('.setlist-break-cell__delete').addEventListener('click', e => {
           e.stopPropagation();
           removeSong(song.uid);
@@ -495,6 +495,8 @@
       delBtn.type = 'button';
       delBtn.className = 'row-delete';
       delBtn.innerHTML = '&times;';
+      delBtn.title = 'Remove from the setlist';
+      delBtn.setAttribute('aria-label', 'Remove from the setlist');
       delBtn.addEventListener('click', () => removeSong(song.uid));
       actionsTd.appendChild(delBtn);
       tr.appendChild(actionsTd);
@@ -620,11 +622,11 @@
     saving = (async () => {
       try {
         const resp = await fetch(`/setlist/${gigId}`, { method: 'POST', body: new URLSearchParams({ songs: snapshot }) });
-        if (!resp.ok) { setStatus((await resp.text()) || 'Failed to save.', true); return; }
+        if (!resp.ok) { setStatus((await resp.text()) || "Couldn't save.", true); return; }
         lastSavedSnapshot = snapshot;
         setStatus('Saved');
       } catch (err) {
-        setStatus('Failed to save.', true);
+        setStatus("Couldn't save.", true);
       }
     })().finally(() => {
       saving = null;
@@ -668,13 +670,13 @@
     try {
       const resp = await fetch(`/setlist/${gigId}/add-to-repertoire`, { method: 'POST' });
       if (!resp.ok) {
-        setStatus((await resp.text()) || 'Failed to add to repertoire.', true);
+        setStatus((await resp.text()) || "Couldn't add to the repertoire.", true);
         return;
       }
       setStatus('Added to repertoire');
       location.reload();
     } catch (err) {
-      setStatus('Failed to add to repertoire.', true);
+      setStatus("Couldn't add to the repertoire.", true);
     }
   });
 </script>

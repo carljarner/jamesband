@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Lead Sheets{% endblock %}
+{% block title %}Lead sheets{% endblock %}
 {% block container_class %}container--full{% endblock %}
 {% block content %}
 <div class="setlists-toolbar leadsheets-toolbar">
-  <h1>Lead Sheets</h1>
+  <h1>Lead sheets</h1>
   <input type="search" id="library-search" class="leadsheets-search" placeholder="Search title or artist" aria-label="Search lead sheets" autocomplete="off" />
   <div class="leadsheets-toolbar-actions band-only">
     <button type="button" id="refresh-btn" class="add-row-btn add-row-btn--inline refresh-btn" title="Get the latest versions from leadsheets.dk" aria-label="Get the latest versions from leadsheets.dk">
@@ -14,7 +14,6 @@
 </div>
 
 <p id="refresh-status" class="muted refresh-status" role="status"></p>
-<div id="toast" class="toast" role="status" hidden></div>
 
 {# A card for a song: links to its sheet when it has one; otherwise it opens
    the import picker searching for the song's title. #}
@@ -86,7 +85,7 @@
       <a href="/leadsheets/{{ sheet.id }}" class="leadsheet-card__link">
         <div class="setlist-card__header"><span>{{ sheet.title }}</span></div>
         {% if sheet.artist %}<div class="leadsheet-card__artist">{{ sheet.artist }}</div>{% endif %}
-        {% if sheet.new_song %}<div class="leadsheet-card__note">“{{ sheet.new_song }}” is no longer on an upcoming setlist</div>{% endif %}
+        {% if sheet.new_song %}<div class="leadsheet-card__note">"{{ sheet.new_song }}" is no longer on an upcoming setlist</div>{% endif %}
       </a>
     </li>
     {% endfor %}
@@ -97,12 +96,12 @@
 
 <div id="import-modal" class="modal-overlay" hidden>
   <div class="modal-box modal-box--import" role="dialog" aria-modal="true" aria-labelledby="import-heading">
-    <p id="import-heading" class="import-heading">Import from leadsheets.dk</p>
+    <button type="button" class="modal-close" aria-label="Close">&times;</button>
+    <p id="import-heading" class="modal-heading">Import from leadsheets.dk</p>
     <input type="search" id="import-search" class="import-search" placeholder="Search title or artist" aria-label="Search leadsheets.dk" autocomplete="off" hidden />
     <p id="import-status" class="muted import-status"></p>
     <ul id="import-list" class="import-list"></ul>
     <div class="modal-actions">
-      <button type="button" id="import-cancel" class="btn-small">Cancel</button>
       <button type="button" id="import-ok" class="primary btn-small" disabled>Import</button>
     </div>
   </div>
@@ -119,6 +118,7 @@
   const importStatus = document.getElementById('import-status');
   const importSearch = document.getElementById('import-search');
   const importOk = document.getElementById('import-ok');
+  const IMPORT_KEY = 'leadsheets-import-errors';
 
   function checkedIds() {
     return [...importList.querySelectorAll('.import-card.is-picked')].map(card => card.dataset.id);
@@ -143,7 +143,7 @@
       if (!resp.ok) throw new Error(await resp.text());
       sheets = await resp.json();
     } catch (err) {
-      importStatus.textContent = err.message || 'Couldn’t reach leadsheets.dk.';
+      importStatus.textContent = err.message || "Couldn't reach leadsheets.dk.";
       return;
     }
     if (!sheets.length) {
@@ -195,8 +195,6 @@
   document.querySelectorAll('.leadsheet-card__find').forEach(btn => {
     btn.addEventListener('click', () => openImport(btn.dataset.title));
   });
-  document.getElementById('import-cancel').addEventListener('click', () => { importModal.hidden = true; });
-  importModal.addEventListener('click', e => { if (e.target === importModal) importModal.hidden = true; });
 
   importOk.addEventListener('click', async () => {
     const ids = checkedIds();
@@ -208,10 +206,10 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ids }),
     });
-    if (!resp.ok) { alert('Failed to import: ' + await resp.text()); updateImportButton(); return; }
+    if (!resp.ok) { UI.toast(`Couldn't import: ${await resp.text()}`, true); updateImportButton(); return; }
     const result = await resp.json();
     if (result.errors.length) {
-      alert('Some sheets couldn’t be imported:\n' + result.errors.map(e => `${e.id}: ${e.error}`).join('\n'));
+      sessionStorage.setItem(IMPORT_KEY, "Couldn't import: " + result.errors.map(e => `${e.id} (${e.error})`).join(' · '));
     }
     location.reload();
   });
@@ -221,24 +219,18 @@
   // when anything changed); sheets that are gone or failed are listed below.
   const refreshBtn = document.getElementById('refresh-btn');
   const refreshStatus = document.getElementById('refresh-status');
-  const toast = document.getElementById('toast');
-  let toastTimer = null;
-  function showToast(message) {
-    clearTimeout(toastTimer);
-    toast.textContent = message;
-    toast.hidden = false;
-    requestAnimationFrame(() => toast.classList.add('toast--visible'));
-    toastTimer = setTimeout(() => {
-      toast.classList.remove('toast--visible');
-      setTimeout(() => { toast.hidden = true; }, 200);
-    }, 2500);
-  }
   const REFRESH_KEY = 'leadsheets-refresh-result';
   const lastResult = sessionStorage.getItem(REFRESH_KEY);
   if (lastResult !== null) {
     sessionStorage.removeItem(REFRESH_KEY);
-    showToast('Sheets updated');
+    UI.toast('Sheets updated');
     refreshStatus.textContent = lastResult;
+  }
+  // Sheets an import couldn't bring in, shown after its reload.
+  const importErrors = sessionStorage.getItem(IMPORT_KEY);
+  if (importErrors !== null) {
+    sessionStorage.removeItem(IMPORT_KEY);
+    refreshStatus.textContent = importErrors;
   }
   refreshBtn.addEventListener('click', async () => {
     if (refreshBtn.classList.contains('is-busy')) return;
@@ -250,13 +242,13 @@
       const result = await resp.json();
       const parts = [];
       if (result.gone.length) parts.push(`no longer on leadsheets.dk: ${result.gone.join(', ')}`);
-      if (result.errors.length) parts.push(`couldn’t update: ${result.errors.map(e => e.title).join(', ')}`);
+      if (result.errors.length) parts.push(`couldn't update: ${result.errors.map(e => e.title).join(', ')}`);
       const message = parts.join(' · ');
       if (result.updated.length) { sessionStorage.setItem(REFRESH_KEY, message); location.reload(); return; }
-      showToast('Sheets updated');
+      UI.toast('Sheets updated');
       refreshStatus.textContent = message;
     } catch (err) {
-      refreshStatus.textContent = err.message || 'Couldn’t reach leadsheets.dk.';
+      refreshStatus.textContent = err.message || "Couldn't reach leadsheets.dk.";
     }
     refreshBtn.classList.remove('is-busy');
   });

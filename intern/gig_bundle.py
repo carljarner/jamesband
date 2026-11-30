@@ -170,7 +170,7 @@ def build_leadsheet_plan(
 
         offset = row.get(singer) if singer else 0
         if offset is None:
-            notes.append(f"{title}: no {SINGER_NAMES.get(singer, singer)} transposition set -- original key")
+            notes.append(f"{title}: no {SINGER_NAMES.get(singer, singer)} transposition set, so it's in the original key")
             offset = 0
         song_key = row.get("key") or ""
         sheet_key = sheet.get("key") or ""
@@ -180,7 +180,7 @@ def build_leadsheet_plan(
         if sheet_read and song_read and chords.major_pc(*sheet_read) != chords.major_pc(*song_read):
             drawn = chords.key_name(sheet_read[0] + semitones, sheet_read[1])
             notes.append(
-                f"{title}: the sheet is in {sheet_key} but the repertoire says {song_key} -- drawn in {drawn}"
+                f"{title}: the sheet is in {sheet_key} but the repertoire says {song_key}, so it's drawn in {drawn}"
             )
         elif not sheet_read and offset:
             notes.append(f"{title}: the sheet has no key set, so it isn't transposed")

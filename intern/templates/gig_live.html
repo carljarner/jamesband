@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Live &middot; {{ gig.venue or gig.date }}{% endblock %}
+{% block title %}Live &middot; {{ gig.venue or gig.date|dadate }}{% endblock %}
 {% block topbar %}{% endblock %}
 {% block page_nav %}{% endblock %}
 {% block container_class %}live-container{% endblock %}

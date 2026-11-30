@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Lead sheets &middot; {{ gig.venue or gig.date }}{% endblock %}
+{% block title %}Lead sheets &middot; {{ gig.venue or gig.date|dadate }}{% endblock %}
 {% block content %}
 <p><a class="back" href="/gigs/{{ gig.id }}">&larr; {{ gig.venue or "Untitled gig" }} &middot; {{ gig.date|dadate }}</a></p>
 <h1>Lead sheets</h1>
@@ -12,7 +12,7 @@
 
 {% if plan.missing %}
 <h2>No lead sheet</h2>
-<p class="muted">Not connected to a lead sheet, so left out of the PDF. Connect them from the sheet's page under <a href="/leadsheets">Lead Sheets</a>.</p>
+<p class="muted">Not connected to a lead sheet, so left out of the PDF. Connect them from the sheet's page under <a href="/leadsheets">Lead sheets</a>.</p>
 <ul class="bundle-list">
   {% for title in plan.missing %}<li>{{ title }}</li>{% endfor %}
 </ul>

@@ -1621,7 +1621,7 @@
   function prettyKey(key) { return String(key).replace(/^([A-G])#/, '$1♯').replace(/^([A-G])b/, '$1♭'); }
   function songKeyButton(get, onPick) {
     const tile = k => ({ value: k, title: k ? prettyKey(k) : 'No key', text: k ? prettyKey(k) : '-', on: k === (get() || '') });
-    return menuButton(() => ({ label: get() ? prettyKey(get()) : 'No key', title: 'The song’s key (click to change)' }),
+    return menuButton(() => ({ label: get() ? prettyKey(get()) : 'No key', title: "The song's key (click to change)" }),
       btn => openTileMenu(btn, [
         { heading: 'Major' }, ...SONG_MAJOR_KEYS.map(tile),
         { heading: 'Minor' }, ...SONG_MINOR_KEYS.map(tile),
@@ -5180,8 +5180,8 @@
     transposeBox.textContent = '';
     if (!key) {
       transposeBox.appendChild(mk('div', 'eb-hint', isViewer()
-        ? 'This sheet has no key set, so it can’t be transposed.'
-        : 'Set the sheet’s key above to transpose.'));
+        ? "This sheet has no key set, so it can't be transposed."
+        : "Set the sheet's key above to transpose."));
       return;
     }
     // The edit box too: a loose key signature's fields depend on its key as shown.
@@ -5300,7 +5300,7 @@
         item.disabled = true;
         item.title = `Has a sheet: ${takenBy}`;
       } else if (on) {
-        item.title = 'Connected -- pick it again to disconnect';
+        item.title = 'Connected. Pick it again to disconnect.';
       }
       item.addEventListener('click', () => pickSong(on ? '' : itemValue));
       songList.appendChild(item);
@@ -5324,7 +5324,7 @@
     const differs = !model.new_song && song && song.key && sheetKey && song.key !== sheetKey;
     repertoireHint.hidden = !differs;
     repertoireHint.textContent = differs
-      ? `The repertoire key is ${song.key}. Gig PDFs transpose from this sheet’s key (${sheetKey}) to the singer’s key.`
+      ? `The repertoire key is ${song.key}. Gig PDFs transpose from this sheet's key (${sheetKey}) to the singer's key.`
       : '';
   }
   async function pickSong(value) {
@@ -5341,7 +5341,7 @@
       if (!resp.ok) throw new Error(await resp.text());
       location.reload();
     } catch (err) {
-      alert('Failed to connect: ' + (err.message || err));
+      UI.toast(`Couldn't connect the song: ${err.message || err}`, true);
     }
   }
   songButton.addEventListener('click', () => setSongListOpen(songList.hidden));

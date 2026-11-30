@@ -36,13 +36,13 @@
     <div class="main-nav__tabs page-tabs">
       <a href="/gigs" class="page-tabs__tab {{ 'is-active' if section in ('gigs', 'setlists', 'setlist') }}">Gigs</a>
       <a href="/lyrics" class="page-tabs__tab {{ 'is-active' if section == 'lyrics' }}">Lyrics</a>
-      <a href="/leadsheets" class="page-tabs__tab {{ 'is-active' if section == 'leadsheets' }}"><span class="page-tabs__label" data-short="Sheets">Lead Sheets</span></a>
+      <a href="/leadsheets" class="page-tabs__tab {{ 'is-active' if section == 'leadsheets' }}"><span class="page-tabs__label" data-short="Sheets">Lead sheets</span></a>
       <a href="/repertoire" class="page-tabs__tab {{ 'is-active' if section == 'repertoire' }}"><span class="page-tabs__label" data-short="Rep">Repertoire</span></a>
       <a href="/gallery" class="page-tabs__tab page-tabs__tab--desktop {{ 'is-active' if section == 'gallery' }}">Gallery</a>
     </div>
   </nav>
   <script>
-    /* A tab name that doesn't fit gets its short name ("Lead Sheets"
+    /* A tab name that doesn't fit gets its short name ("Lead sheets"
        becomes "Sheets", "Repertoire" becomes "Rep"). Not fitting is wrapping
        onto a second line, or, for a single word, pushing the tabs wider
        than the bar. */
@@ -67,6 +67,7 @@
   <main class="container {% block container_class %}{% endblock %}">
     {% block content %}{% endblock %}
   </main>
+  <script src="/static/ui.js?v={{ static_version }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

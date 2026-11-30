@@ -11,7 +11,7 @@
 <div class="gallery-layout">
   <div class="gallery-main">
     <fieldset>
-      <legend>Media ({{ photos|length }} uploaded)</legend>
+      <legend>Photos ({{ photos|length }} uploaded)</legend>
       {% if read_only and not photos %}<p class="muted">No uploads yet.</p>{% endif %}
       <div class="gallery-grid">
         {% for item in photos %}
@@ -61,18 +61,18 @@
 </div>
 
 <div id="picker-modal" class="modal-overlay" hidden>
-  <div class="modal-box modal-box--wide modal-box--closable">
-    <button type="button" id="picker-close" class="modal-close" aria-label="Close">&times;</button>
-    <p class="modal-heading">Choose a photo for this section</p>
+  <div class="modal-box modal-box--wide" role="dialog" aria-labelledby="picker-heading">
+    <button type="button" class="modal-close" aria-label="Close">&times;</button>
+    <p id="picker-heading" class="modal-heading">Choose a photo for this section</p>
     <div class="picker-grid" id="picker-grid"></div>
     <p class="muted picker-empty" id="picker-empty" hidden>No photos uploaded yet. Upload one first.</p>
   </div>
 </div>
 
 <div id="video-modal" class="modal-overlay" hidden>
-  <div class="modal-box modal-box--wide modal-box--closable">
+  <div class="modal-box modal-box--wide" role="dialog" aria-labelledby="video-heading">
     <button type="button" id="video-close" class="modal-close" aria-label="Close">&times;</button>
-    <p class="modal-heading">Video clip</p>
+    <p id="video-heading" class="modal-heading">Video clip</p>
     <div class="video-current" id="video-current"></div>
     <p class="muted video-empty" id="video-empty" hidden>No video yet. Upload one to show it in the Video section.</p>
     <p class="error video-error" id="video-error" hidden></p>
@@ -82,17 +82,17 @@
     </div>
     <input type="file" id="video-input" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" hidden />
     <div class="modal-actions" id="video-actions">
-      <button type="button" id="video-remove" class="danger">Remove</button>
-      <button type="button" id="video-replace">Replace</button>
+      <button type="button" id="video-remove" class="danger btn-small">Remove</button>
+      <button type="button" id="video-replace" class="btn-small">Replace</button>
     </div>
   </div>
 </div>
 
 <div id="confirm-modal" class="modal-overlay" hidden>
-  <div class="modal-box modal-box--centered modal-box--confirm">
+  <div class="modal-box modal-box--centered modal-box--confirm" role="dialog" aria-labelledby="confirm-text">
+    <button type="button" class="modal-close" aria-label="Close">&times;</button>
     <p id="confirm-text">Delete this photo?</p>
     <div class="modal-actions">
-      <button type="button" id="confirm-cancel" class="btn-small">Cancel</button>
       <button type="button" id="confirm-ok" class="danger btn-small">Delete</button>
     </div>
   </div>
@@ -113,7 +113,7 @@
         if (ev.lengthComputable) onProgress(Math.round((ev.loaded / ev.total) * 100));
       });
       xhr.addEventListener('load', () => resolve(xhr));
-      xhr.addEventListener('error', () => reject(new Error('Upload failed. Check your connection and try again.')));
+      xhr.addEventListener('error', () => reject(new Error("Couldn't upload. Check your connection and try again.")));
       const body = new FormData();
       body.append(field, file);
       xhr.send(body);
@@ -143,7 +143,7 @@
       uploadBar.hidden = true;
       uploadText.textContent = 'Upload photo';
       uploadInput.value = '';
-      alert(err.message);
+      UI.toast(err.message, true);
     }
   });
 
@@ -163,8 +163,7 @@
     confirmModal.hidden = true;
     confirmAction = null;
   }
-  confirmModal.addEventListener('click', e => { if (e.target === confirmModal) closeConfirm(); });
-  document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
+  confirmModal.addEventListener('modal:closed', () => { confirmAction = null; });
   confirmOk.addEventListener('click', () => {
     const action = confirmAction;
     closeConfirm();
@@ -177,7 +176,7 @@
       askConfirm('Delete this photo?', 'Delete', async () => {
         const resp = await fetch(`/gallery/${item.dataset.id}/delete`, { method: 'POST' });
         if (resp.ok) item.remove();
-        else alert('Failed to delete: ' + await resp.text());
+        else UI.toast(`Couldn't delete the photo: ${await resp.text()}`, true);
       });
     });
   });
@@ -203,7 +202,7 @@
         const resp = await fetch(`/gallery/background/${slot}`, {
           method: 'POST', body: new URLSearchParams({ item_id: row.dataset.id }),
         });
-        if (!resp.ok) { alert('Failed to update: ' + await resp.text()); return; }
+        if (!resp.ok) { UI.toast(`Couldn't change the photo: ${await resp.text()}`, true); return; }
         slotBtn.querySelector('img').src = `/gallery/background/${slot}?v=${Date.now()}`;
         closePicker();
       });
@@ -212,8 +211,6 @@
     pickerModal.hidden = false;
   }
 
-  pickerModal.addEventListener('click', e => { if (e.target === pickerModal) closePicker(); });
-  document.getElementById('picker-close').addEventListener('click', closePicker);
 
   // ── Video clip: the site's one video ──
   const videoModal = document.getElementById('video-modal');
@@ -275,11 +272,9 @@
     videoModal.hidden = false;
   }
 
-  function closeVideoModal() {
-    if (videoBusy) return;
-    videoCurrent.querySelector('video')?.pause();
-    videoModal.hidden = true;
-  }
+  // Stays open while a video uploads; closing it stops the one playing.
+  videoModal.addEventListener('modal:close', e => { if (videoBusy) e.preventDefault(); });
+  videoModal.addEventListener('modal:closed', () => { videoCurrent.querySelector('video')?.pause(); });
 
   function setVideoBusy(busy) {
     videoBusy = busy;
@@ -303,7 +298,7 @@
         videoBar.value = pct;
         videoProgressText.textContent = pct < 100 ? `Uploading ${pct}%` : 'Saving';
       });
-      if (xhr.status !== 200) throw new Error(xhr.responseText || 'Upload failed.');
+      if (xhr.status !== 200) throw new Error(xhr.responseText || "Couldn't upload the video.");
       showClip(JSON.parse(xhr.responseText).item.id);
     } catch (err) {
       videoError.textContent = err.message;
@@ -317,26 +312,16 @@
   videoRemove.addEventListener('click', () => {
     askConfirm('Remove the video from the site?', 'Remove', async () => {
       const resp = await fetch('/gallery/public-video/remove', { method: 'POST' });
-      if (!resp.ok) { alert('Failed to remove: ' + await resp.text()); return; }
+      if (!resp.ok) { UI.toast(`Couldn't remove the video: ${await resp.text()}`, true); return; }
       videoCurrent.querySelector('video')?.pause();
       showClip(null);
       renderVideoModal();
     });
   });
 
-  videoModal.addEventListener('click', e => { if (e.target === videoModal) closeVideoModal(); });
-  document.getElementById('video-close').addEventListener('click', closeVideoModal);
-
   document.querySelectorAll('.preview-slot').forEach(btn => {
     if (window.READ_ONLY) { btn.disabled = true; return; }
     btn.addEventListener('click', () => (btn === clipSlot ? openVideoModal() : openPicker(btn)));
-  });
-
-  document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape') return;
-    if (!confirmModal.hidden) closeConfirm();
-    else if (!videoModal.hidden) closeVideoModal();
-    else if (!pickerModal.hidden) closePicker();
   });
 </script>
 {% endblock %}
