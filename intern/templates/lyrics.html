@@ -5,7 +5,7 @@
 <div class="setlists-toolbar leadsheets-toolbar">
   <h1>Lyrics</h1>
   <input type="search" id="library-search" class="leadsheets-search" placeholder="Search title or artist" aria-label="Search lyrics" autocomplete="off" />
-  <div class="leadsheets-toolbar-actions">
+  <div class="leadsheets-toolbar-actions band-only">
     <button type="button" id="import-btn" class="add-row-btn add-row-btn--inline refresh-btn lyrics-import-btn" title="Import from Google Doc" aria-label="Import from Google Doc">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 3h7l4 4v14H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 12h5M10 16h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
@@ -17,13 +17,17 @@
 <div id="toast" class="toast" role="status" hidden></div>
 
 {# A card for a song: links to its lyrics when it has them; otherwise to a
-   new, unsaved page for it -- nothing is stored until something is typed. #}
+   new, unsaved page for it -- nothing is stored until something is typed.
+   A view only login gets a plain card instead, as it can't write any. #}
 {% macro song_card(title, artist, doc, new_href) %}
 <li class="setlist-card leadsheet-card{{ '' if doc else ' leadsheet-card--empty' }}" data-search="{{ (title ~ ' ' ~ (artist or '') ~ ' ' ~ (doc.title if doc else '')) | lower }}">
+  {% set plain = read_only and not doc %}
+  {% if plain %}<div class="leadsheet-card__link">{% else %}
   <a href="{{ '/lyrics/' ~ doc.id if doc else new_href }}" class="leadsheet-card__link"{% if not doc %} title="Write the lyrics"{% endif %}>
+  {% endif %}
     <div class="setlist-card__header"><span>{{ title }}</span></div>
     {% if artist %}<div class="leadsheet-card__artist">{{ artist }}</div>{% endif %}
-  </a>
+  {% if plain %}</div>{% else %}</a>{% endif %}
 </li>
 {% endmacro %}
 

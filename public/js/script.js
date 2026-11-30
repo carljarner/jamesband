@@ -31,6 +31,25 @@ const observer = new IntersectionObserver(
 
 sections.forEach((section) => observer.observe(section));
 
+// ---------- Video: the clip chosen on the intern Gallery page ----------
+const INTERN = 'https://intern.jamesband.dk';
+const videoFrame = document.querySelector('.video-frame');
+
+fetch(`${INTERN}/public/video.json`)
+  .then((r) => (r.ok ? r.json() : {}))
+  .catch(() => ({}))
+  .then((info) => {
+    if (!videoFrame || !info || !info.file) return;
+    const video = document.createElement('video');
+    // #t=0.1 makes phones show the first frame instead of a black box.
+    video.src = `${INTERN}/public/video/${encodeURIComponent(info.file)}#t=0.1`;
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    videoFrame.replaceChildren(video);
+    videoFrame.classList.add('video-frame--ready');
+  });
+
 // ---------- Repertoire: fetch + search ----------
 const repertoireList = document.getElementById('repertoire-list');
 const search = document.querySelector('.repertoire__search');

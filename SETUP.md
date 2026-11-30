@@ -18,6 +18,10 @@ in git:
 - `https://intern.jamesband.dk/public/images/{dsbs_1.jpg, video-bg.png, koncept-bg.png, kontakt-bg.png}`
   (picked on the intern **Gallery** page for Forside, Video, Koncept and
   Kontakt)
+- `https://intern.jamesband.dk/public/video.json` and
+  `https://intern.jamesband.dk/public/video/<file>`: the clip the Video
+  section plays (picked as **Video clip** on the Gallery page; without one
+  the section shows its placeholder). Videos can be up to 500MB.
 
 The gig calendar is public too: `https://intern.jamesband.dk/gigs.ics`
 (the calendar button on the Gigs page shows it). Calendar apps can't log in,
@@ -56,11 +60,19 @@ All other intern data is behind the login.
 - Watch Paths: `intern/*.py`, `intern/requirements.txt`, `intern/Dockerfile`,
   `intern/.dockerignore`, `intern/templates/**`, `intern/static/**`.
 - Persistent Storage: a directory mount from `/srv/jamesband/data` on the
-  server to `/data` in the container. The nightly restic backup covers it.
+  server to `/data` in the container. The nightly restic backup of `/srv`
+  (`/usr/local/bin/backup-srv` on web-1, documented in the MatRevy README)
+  covers it, except gallery videos: they live in `gallery/videos/`, and the
+  job's `restic backup` line has `--exclude /srv/jamesband/data/gallery/videos`.
+  Keep the original video files somewhere else.
 - Domain: `https://intern.jamesband.dk`. Coolify issues the TLS certificate.
 - Environment variables (runtime only, not build variables):
   - `INTERN_PASSWORD`: the band password. You can list several, separated
     by commas, and any one of them logs in.
+  - `INTERN_GUEST_PASSWORD` (optional): the password for substitutes, same
+    format. It logs in view only: every page can be seen, nothing can be
+    changed (the server refuses every change). Logging in again with the
+    band password gives full access.
   - `SESSION_SECRET`: a long random string
     (`python3 -c "import secrets; print(secrets.token_hex(32))"`). Changing it
     logs everyone out.
@@ -100,7 +112,8 @@ cd intern
 INTERN_PASSWORD=dev SESSION_SECRET=dev uvicorn app:app --reload --port 10000
 ```
 
-`INTERN_PASSWORD` and `SESSION_SECRET` are required. `DATA_DIR` defaults to
+`INTERN_PASSWORD` and `SESSION_SECRET` are required; add
+`INTERN_GUEST_PASSWORD=sub` to try the view only login. `DATA_DIR` defaults to
 `intern/data`, which is gitignored. Lead sheet import and refresh
 also need `LEADSHEETS_API_TOKEN`.
 

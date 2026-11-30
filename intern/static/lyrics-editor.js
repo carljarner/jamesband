@@ -471,6 +471,7 @@
 
   async function save() {
     clearTimeout(saveTimer);
+    if (window.READ_ONLY) return;
     if (saving) { saveTimer = setTimeout(save, SAVE_DELAY); return; }
     if (!dirty) return;
     const data = payload();
@@ -668,18 +669,23 @@
   })();
   function pdfUrl() { return `/lyrics/${encodeURIComponent(doc.id)}/pdf`; }
 
+  // A view only login (window.READ_ONLY) is locked the same way at any
+  // width, but keeps the computer layout above the phone breakpoint.
   function applyViewerMode() {
     const on = viewerMQ.matches;
+    const locked = on || !!window.READ_ONLY;
     document.body.classList.toggle('lyrics-viewer', on);
-    titleEl.contentEditable = on ? 'false' : 'plaintext-only';
-    artistEl.contentEditable = on ? 'false' : 'plaintext-only';
-    body.contentEditable = on ? 'false' : 'true';
-    keySelect.disabled = on;
-    if (on) {
+    titleEl.contentEditable = locked ? 'false' : 'plaintext-only';
+    artistEl.contentEditable = locked ? 'false' : 'plaintext-only';
+    body.contentEditable = locked ? 'false' : 'true';
+    keySelect.disabled = locked;
+    if (locked) {
       if (selectionInBody() || document.activeElement === titleEl || document.activeElement === artistEl) {
         document.activeElement.blur();
       }
       setSongListOpen(false);
+    }
+    if (on) {
       document.getElementById('viewer-title').textContent = fieldText(titleEl) || 'Untitled';
       document.getElementById('viewer-artist').textContent = fieldText(artistEl);
     }
@@ -742,5 +748,5 @@
   updateTitle();
   applyViewerMode();
   layoutPages();
-  if (!doc.title && !viewerMQ.matches) titleEl.focus();
+  if (!doc.title && !viewerMQ.matches && !window.READ_ONLY) titleEl.focus();
 })();

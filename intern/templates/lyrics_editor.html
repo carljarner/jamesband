@@ -18,7 +18,7 @@
    tools on the left, the page, and the song on the right. #}
 <div class="editor-layout lyrics-editor-layout">
   <div class="editor-palette editor-palette--left no-print">
-    <div class="edit-box lyrics-format" role="toolbar" aria-label="Lyrics formatting">
+    <div class="edit-box lyrics-format band-only" role="toolbar" aria-label="Lyrics formatting">
       <div class="eb-head"><span class="eb-head-title">Format</span></div>
       <div class="eb-seg mode-seg">
         <button type="button" class="eb-btn lyrics-tool eb-btn--on" data-block="line" aria-pressed="true" title="Normal text (⌘⌥0 / Ctrl+Alt+0)">Text</button>
@@ -31,7 +31,7 @@
       </div>
     </div>
     <button type="button" id="lyrics-print" class="btn-small practice-print">Print</button>
-    <div id="lyrics-status" class="eb-hint lyrics-status" role="status"></div>
+    <div id="lyrics-status" class="eb-hint lyrics-status band-only" role="status"></div>
   </div>
 
   <div class="page-column">
@@ -51,7 +51,7 @@
   </div>
 
   <div class="editor-palette editor-palette--side lyrics-side no-print">
-    <div class="edit-box link-box">
+    <div class="edit-box link-box band-only">
       <div class="eb-head"><span class="eb-head-title">Song</span></div>
       <button type="button" id="lyrics-song" class="song-pick__button" aria-haspopup="listbox" aria-expanded="false" aria-controls="lyrics-song-list" title="The song these lyrics are for -- gig lyrics and live mode use it"></button>
       <div id="lyrics-song-list" class="song-pick__list" role="listbox" aria-label="Song" hidden></div>
@@ -66,7 +66,7 @@
       </div>
     </div>
     {% endif %}
-    <div class="edit-box lyrics-tips">
+    <div class="edit-box lyrics-tips band-only">
       <div class="eb-head"><span class="eb-head-title">Tips</span></div>
       <ul>
         <li>Type <b>[Omkvæd]</b> on its own line and press Enter to make it a section.</li>

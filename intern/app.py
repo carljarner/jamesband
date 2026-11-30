@@ -1,13 +1,15 @@
 import hashlib
 import json
+import mimetypes
 import os
+import re
 import secrets
 from datetime import date
 from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
@@ -31,6 +33,9 @@ import data_store
 # INTERN_PASSWORD may hold multiple comma-separated passwords, e.g.
 # "bryllupsband,sommerturne2027" — any of them logs in, no per-person identity.
 VALID_PASSWORDS = [p.strip() for p in os.environ["INTERN_PASSWORD"].split(",") if p.strip()]
+# INTERN_GUEST_PASSWORD (optional, same format) logs substitutes in view
+# only: they see every page but can't change anything.
+GUEST_PASSWORDS = [p.strip() for p in os.environ.get("INTERN_GUEST_PASSWORD", "").split(",") if p.strip()]
 SESSION_SECRET = os.environ["SESSION_SECRET"]
 
 
@@ -59,7 +64,10 @@ class VersionedStaticFiles(StaticFiles):
 
 app = FastAPI()
 app.mount("/static", VersionedStaticFiles(directory="static"), name="static")
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(
+    directory="templates",
+    context_processors=[lambda request: {"read_only": is_read_only(request)}],
+)
 templates.env.globals["static_version"] = _static_version()
 
 DA_MONTHS_ABBR = (
@@ -80,6 +88,12 @@ def format_date_da(value: str) -> str:
 
 
 templates.env.filters["dadate"] = format_date_da
+
+
+def is_read_only(request: Request) -> bool:
+    """Logged in with a guest password. Sessions from before roles existed
+    have no role and keep full access."""
+    return request.session.get("role") == "guest"
 templates.env.filters["offsetlabel"] = chords.offset_label
 
 
@@ -93,6 +107,16 @@ async def require_login(request: Request, call_next):
     )
     if not public and not request.session.get("authed"):
         return RedirectResponse("/login")
+    if not public and is_read_only(request):
+        # Every change is a POST; view only logins get none of them.
+        if request.method not in ("GET", "HEAD"):
+            return Response(content="View only login can't make changes.", status_code=403)
+        # Pages that only exist to create or edit.
+        parts = path.strip("/").split("/")
+        if path in ("/gigs/new", "/lyrics/new"):
+            return RedirectResponse("/" + parts[0])
+        if len(parts) == 3 and parts[0] == "gigs" and parts[2] == "setlist":
+            return RedirectResponse(f"/gigs/{parts[1]}")
     return await call_next(request)
 
 
@@ -110,7 +134,14 @@ async def login_form(request: Request):
 @app.post("/login")
 async def login(request: Request, password: str = Form(...)):
     if any(secrets.compare_digest(password, valid) for valid in VALID_PASSWORDS):
+        role = "band"
+    elif any(secrets.compare_digest(password, valid) for valid in GUEST_PASSWORDS):
+        role = "guest"
+    else:
+        role = None
+    if role:
         request.session["authed"] = True
+        request.session["role"] = role
         return RedirectResponse("/gigs", status_code=303)
     return templates.TemplateResponse(
         request, "login.html", {"error": "Wrong password"}, status_code=401
@@ -768,6 +799,7 @@ async def gallery_page(request: Request, error: str = None):
             "background_slots": [
                 {"key": key, **slot} for key, slot in gallery.BACKGROUND_SLOTS.items()
             ],
+            "public_video": gallery.public_video(),
             "error": error,
         },
     )
@@ -776,8 +808,7 @@ async def gallery_page(request: Request, error: str = None):
 @app.post("/gallery")
 async def gallery_upload(photo: UploadFile = File(...)):
     try:
-        file_bytes = await photo.read()
-        gallery.add_item(file_bytes, photo.content_type)
+        await run_in_threadpool(gallery.add_item, photo.file, photo.content_type)
     except gallery.GalleryError as exc:
         return RedirectResponse(f"/gallery?error={quote(str(exc))}", status_code=303)
     return RedirectResponse("/gallery", status_code=303)
@@ -802,6 +833,15 @@ async def gallery_set_background(slot: str, item_id: str = Form(...)):
         return Response(content=str(exc), status_code=400)
 
 
+@app.post("/gallery/public-video")
+async def gallery_set_public_video(item_id: str = Form("")):
+    try:
+        item = gallery.set_public_video(item_id or None)
+    except gallery.GalleryError as exc:
+        return Response(content=str(exc), status_code=400)
+    return {"item": item}
+
+
 @app.post("/gallery/{item_id}/delete")
 async def gallery_delete(item_id: str):
     try:
@@ -812,16 +852,67 @@ async def gallery_delete(item_id: str):
 
 
 @app.get("/gallery/media/{item_id}")
-async def gallery_media(item_id: str):
+async def gallery_media(item_id: str, request: Request):
     path = gallery.media_path(item_id)
     if not path:
         raise HTTPException(status_code=404)
-    return FileResponse(path)
+    return _ranged_file_response(request, path)
+
+
+def _media_type(path: Path) -> str:
+    # Serve .mov as mp4: most phone .mov files are H.264 inside, which
+    # Chrome and Firefox play when told it's mp4 but refuse as quicktime.
+    if path.suffix.lower() == ".mov":
+        return "video/mp4"
+    return mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+
+
+def _ranged_file_response(request: Request, path: Path, headers: dict | None = None) -> Response:
+    """FileResponse with HTTP Range support. The pinned Starlette doesn't do
+    ranges itself, and Safari (iPhones included) won't play a video without
+    them; other browsers need them to seek."""
+    headers = {"Accept-Ranges": "bytes", **(headers or {})}
+    media_type = _media_type(path)
+    size = path.stat().st_size
+    match = re.fullmatch(r"bytes=(\d*)-(\d*)", request.headers.get("range", "").strip())
+    if not match or not (match[1] or match[2]):
+        return FileResponse(path, media_type=media_type, headers=headers)
+
+    if match[1]:
+        start = int(match[1])
+        end = min(int(match[2]), size - 1) if match[2] else size - 1
+    else:  # "bytes=-N": the last N bytes
+        start, end = max(size - int(match[2]), 0), size - 1
+    if start >= size or start > end:
+        return Response(status_code=416, headers={**headers, "Content-Range": f"bytes */{size}"})
+
+    def body():
+        with open(path, "rb") as f:
+            f.seek(start)
+            remaining = end - start + 1
+            while remaining > 0:
+                chunk = f.read(min(256 * 1024, remaining))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
+                yield chunk
+
+    return StreamingResponse(
+        body(),
+        status_code=206,
+        media_type=media_type,
+        headers={
+            **headers,
+            "Content-Range": f"bytes {start}-{end}/{size}",
+            "Content-Length": str(end - start + 1),
+        },
+    )
 
 
 # ── Public endpoints for the GitHub Pages site (no login) ─────────────
-# Only public-safe data: the repertoire export (title/artist/cover) and the
-# four section background images. Everything else stays behind the login.
+# Only public-safe data: the repertoire export (title/artist/cover), the
+# four section background images and the Video section's chosen clip.
+# Everything else stays behind the login.
 PUBLIC_IMAGE_NAMES = {
     slot["public_path"].split("/")[-1] for slot in gallery.BACKGROUND_SLOTS.values()
 }
@@ -845,3 +936,25 @@ async def public_image(name: str):
     if name not in PUBLIC_IMAGE_NAMES or not path.exists():
         raise HTTPException(status_code=404)
     return FileResponse(path, headers={"Cache-Control": "public, max-age=300"})
+
+
+@app.get("/public/video.json")
+async def public_video_info():
+    """Which file the public Video section plays: {"file": "<name>"}, or {}
+    for none. The name changes with every upload, so the file caches well."""
+    item = gallery.public_video()
+    return Response(
+        content=json.dumps({"file": item["filename"]} if item else {}),
+        media_type="application/json",
+        headers={"Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=60"},
+    )
+
+
+@app.get("/public/video/{name}")
+async def public_video_file(name: str, request: Request):
+    item = gallery.public_video()
+    path = gallery.media_path(item["id"]) if item and item["filename"] == name else None
+    if not path:
+        raise HTTPException(status_code=404)
+    return _ranged_file_response(request, path, {"Cache-Control": "public, max-age=86400"})
+

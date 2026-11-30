@@ -19,13 +19,15 @@
   {"prefetch": [{"where": {"selector_matches": ".page-tabs__tab"}, "eagerness": "moderate"}]}
   </script>
 </head>
-<body>
+<body{% if read_only %} class="read-only"{% endif %}>
+  {% if read_only %}<script>window.READ_ONLY = true;</script>{% endif %}
   {% block topbar %}
   <header class="topbar">
     <a href="/gigs" class="topbar__brand">
       <img src="/static/logo.png?v={{ static_version }}" alt="James Band" class="topbar__logo" />
       JAMES BAND &middot; INTERN
     </a>
+    {% if read_only %}<span class="view-only-tag" title="Substitute login: you can see everything but not change it">View only</span>{% endif %}
   </header>
   {% endblock %}
   {% block page_nav %}

@@ -406,6 +406,31 @@ ul.songs li {
   transition: color 0.15s ease;
 }
 
+.preview-slot__empty {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 150px;
+  padding-bottom: 0.9rem;
+  background: repeating-linear-gradient(135deg, var(--surface-alt) 0 12px, var(--bg) 12px 24px);
+  color: var(--text-dim);
+  font-size: 0.75rem;
+}
+
+.upload-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+}
+
+.upload-progress progress {
+  flex: 1;
+  min-width: 0;
+  height: 8px;
+  accent-color: var(--accent);
+}
+
 .picker-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
@@ -3233,9 +3258,14 @@ body.lyrics-viewer .lyrics-sheet {
 /* Safari doesn't balance columns in a flex item (see .live__lyrics). */
 body.lyrics-viewer .lyrics-sheet.is-long { display: block; }
 body.lyrics-viewer .lyrics-field:empty::before,
-body.lyrics-viewer .lyrics-body.is-empty::before { content: none; }
-body.lyrics-viewer .lyrics-key.is-empty { visibility: hidden; }
-body.lyrics-viewer select.lyrics-key-select:disabled { opacity: 1; color: inherit; -webkit-text-fill-color: currentColor; cursor: default; }
+body.lyrics-viewer .lyrics-body.is-empty::before,
+body.read-only .lyrics-field:empty::before,
+body.read-only .lyrics-body.is-empty::before { content: none; }
+body.lyrics-viewer .lyrics-key.is-empty,
+body.read-only .lyrics-key.is-empty { visibility: hidden; }
+body.lyrics-viewer select.lyrics-key-select:disabled,
+body.read-only select.lyrics-key-select:disabled { opacity: 1; color: inherit; -webkit-text-fill-color: currentColor; cursor: default; }
+body.read-only select.lyrics-key-select:disabled:hover { background: transparent; }
 
 /* The Lyrics page on a phone: lyrics are only read there, so nothing to
    write or import, and songs without lyrics aren't links. */
@@ -3296,3 +3326,37 @@ body.lyrics-viewer select.lyrics-key-select:disabled { opacity: 1; color: inheri
   .lyrics-import-row { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "check info" "check song" "check note"; row-gap: 0.25rem; }
 }
 .lyrics-import-row.is-done { opacity: 0.55; }
+
+/* ---------- View only login (substitutes) ----------
+   body.read-only is set for guest logins (see is_read_only in app.py).
+   Edit controls carry .band-only and stay in the page for the scripts
+   that look them up, just hidden. The server refuses every change anyway. */
+body.read-only .band-only { display: none !important; }
+.view-only-tag {
+  margin-left: auto;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--accent-2);
+  border-radius: 999px;
+  color: var(--accent-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+body.read-only input[readonly],
+body.read-only textarea[readonly] { cursor: default; }
+/* An empty field shows nothing, not a hint to type something. */
+body.read-only input[readonly]::placeholder,
+body.read-only textarea[readonly]::placeholder { color: transparent; }
+body.read-only input[readonly]:focus,
+body.read-only textarea[readonly]:focus { outline: none; box-shadow: none; border-color: inherit; }
+body.read-only button.date-picker__trigger:disabled,
+body.read-only button.time-field__toggle:disabled { opacity: 1; cursor: default; color: inherit; }
+body.read-only button.time-field__toggle:disabled { visibility: hidden; }
+body.read-only .preview-slot:disabled { cursor: default; }
+body.read-only .preview-slot:disabled:hover { border-color: rgba(255,255,255,0.1); }
+body.read-only .preview-slot:disabled:hover .preview-slot__label { color: var(--text); }
+body.read-only table.repertoire input[readonly]:hover,
+body.read-only table.repertoire select:disabled:hover { border-color: transparent; background: transparent; }
+body.read-only table.repertoire select:disabled { opacity: 1; color: var(--text); -webkit-text-fill-color: currentColor; cursor: default; }
+body.read-only .cover-edit:disabled { cursor: default; box-shadow: none; }

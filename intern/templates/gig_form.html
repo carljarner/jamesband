@@ -13,7 +13,7 @@
           <label class="field">
             <span>Date</span>
             <div class="date-picker" id="date-picker">
-              <button type="button" class="date-picker__trigger" id="date-trigger">
+              <button type="button" class="date-picker__trigger" id="date-trigger"{% if read_only %} disabled{% endif %}>
                 <span id="date-display" class="muted">Select a date</span>
               </button>
               <input type="hidden" name="date" id="date-input" value="{{ setlist.date if setlist else '' }}" />
@@ -33,9 +33,9 @@
           <label class="field">
             <span>Start</span>
             <div class="time-field" id="time-field">
-              <input type="text" class="time-field__input" id="time-text" placeholder="hh:mm" inputmode="numeric" autocomplete="off" value="{{ setlist.start_time if setlist and setlist.start_time else '' }}" />
+              <input type="text" class="time-field__input" id="time-text" placeholder="hh:mm" inputmode="numeric" autocomplete="off"{% if read_only %} readonly{% endif %} value="{{ setlist.start_time if setlist and setlist.start_time else '' }}" />
               <input type="hidden" name="start_time" id="time-input" value="{{ setlist.start_time if setlist and setlist.start_time else '' }}" />
-              <button type="button" class="time-field__toggle" id="time-toggle" aria-label="Pick a time" aria-haspopup="listbox" aria-expanded="false">
+              <button type="button" class="time-field__toggle" id="time-toggle" aria-label="Pick a time" aria-haspopup="listbox" aria-expanded="false"{% if read_only %} disabled{% endif %}>
                 <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.8 1.6"/></svg>
               </button>
               <div class="time-field__panel" id="time-panel" hidden>
@@ -47,15 +47,15 @@
         </div>
         <label class="field">
           <span>Venue</span>
-          <input type="text" name="venue" value="{{ setlist.venue if setlist else '' }}" placeholder="e.g. Smith wedding" />
+          <input type="text" name="venue" value="{{ setlist.venue if setlist else '' }}" placeholder="e.g. Smith wedding"{% if read_only %} readonly{% endif %} />
         </label>
         <label class="field">
           <span>Lineup</span>
-          <input type="text" name="lineup" value="{{ setlist.lineup if setlist else '' }}" placeholder="Who played" />
+          <input type="text" name="lineup" value="{{ setlist.lineup if setlist else '' }}" placeholder="Who played"{% if read_only %} readonly{% endif %} />
         </label>
         <label class="field field--grow">
           <span>Notes</span>
-          <textarea name="notes" placeholder="Notes">{{ setlist.notes if setlist else '' }}</textarea>
+          <textarea name="notes" placeholder="Notes"{% if read_only %} readonly{% endif %}>{{ setlist.notes if setlist else '' }}</textarea>
         </label>
       </div>
 
@@ -72,14 +72,14 @@
           </div>
         </div>
       </div>
-      <span id="save-status" class="save-status">{{ '' if setlist else 'Pick a date to save' }}</span>
+      <span id="save-status" class="save-status band-only">{{ '' if setlist else 'Pick a date to save' }}</span>
     </div>
 
     <div class="gig-right">
       <div class="gig-songs-view">
         <div class="top-box__header">
           <h2>Setlist</h2>
-          <a id="edit-setlist-link" class="button-link btn-small" href="{{ ('/gigs/' + setlist.id + '/setlist') if setlist else '' }}" {% if not setlist %}hidden{% endif %}>Edit</a>
+          <a id="edit-setlist-link" class="button-link btn-small band-only" href="{{ ('/gigs/' + setlist.id + '/setlist') if setlist else '' }}" {% if not setlist %}hidden{% endif %}>Edit</a>
         </div>
         {% if setlist and setlist.songs %}
         <table class="gig-songs-table">
@@ -118,7 +118,7 @@
         <p class="muted">No songs yet.</p>
         {% endif %}
       </div>
-      <button type="button" id="delete-gig" class="danger btn-small gig-songs-view__delete" {% if not setlist %}hidden{% endif %}>Delete</button>
+      <button type="button" id="delete-gig" class="danger btn-small gig-songs-view__delete band-only" {% if not setlist %}hidden{% endif %}>Delete</button>
     </div>
   </div>
 </form>
@@ -413,6 +413,7 @@
   function save() {
     clearTimeout(saveTimer);
     saveTimer = null;
+    if (window.READ_ONLY) return Promise.resolve();
     if (saving) { saveAgain = true; return saving; }
     if (!dateInput.value) { setStatus('Pick a date to save'); return Promise.resolve(); }
     const body = new URLSearchParams(new FormData(gigForm));
@@ -447,7 +448,7 @@
 
   // Send a still-pending edit before the page goes away.
   function flushOnLeave() {
-    if (!saveTimer || !currentId || !dateInput.value) return;
+    if (window.READ_ONLY || !saveTimer || !currentId || !dateInput.value) return;
     clearTimeout(saveTimer);
     saveTimer = null;
     const body = new URLSearchParams(new FormData(gigForm));

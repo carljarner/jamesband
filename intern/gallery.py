@@ -1,7 +1,10 @@
-"""Gallery: photos/videos the band uploads, and the fixed background photo
-behind each section of the public site's one-page scroll. Setting a section's
-background overwrites the exact file public/css/styles.css already points to
-(e.g. images/dsbs_1.jpg), so the public site needs no changes to pick it up.
+"""Gallery: photos/videos the band uploads, the fixed background photo
+behind each section of the public site's one-page scroll, and the video
+clip its Video section plays. Setting a section's background overwrites the
+exact file public/css/styles.css already points to (e.g. images/dsbs_1.jpg),
+so the public site needs no changes to pick it up. The public video is just
+a pointer to a gallery item (PUBLIC_VIDEO_PATH); the public site asks
+/public/video.json which file to play.
 """
 
 import uuid
@@ -11,9 +14,22 @@ from pathlib import Path
 import data_store
 
 INDEX_PATH = "gallery/index.json"
+PUBLIC_VIDEO_PATH = "gallery/public_video.json"
 MEDIA_DIR = "gallery/media"
+# Videos get their own folder so the server's restic backup can leave them
+# out with one exclude (they're big, and the band keeps the originals).
+# The CACHEDIR.TAG in it also makes `restic --exclude-caches` skip it.
+VIDEO_DIR = "gallery/videos"
+_CACHEDIR_TAG = (
+    "Signature: 8a477f597d28d172789f06886806bc55\n"
+    "# Gallery videos: left out of the backup on purpose (see gallery.py).\n"
+)
 
-MAX_UPLOAD_BYTES = 20 * 1024 * 1024  # keep clips small -- they live on the server disk and in the backups
+# Media lives on the server disk (photos also in the nightly backups), so keep it sane.
+MAX_UPLOAD_BYTES = {
+    "image": 20 * 1024 * 1024,
+    "video": 500 * 1024 * 1024,
+}
 
 CONTENT_TYPES = {
     "image/jpeg": ("image", "jpg"),
@@ -21,6 +37,7 @@ CONTENT_TYPES = {
     "image/png": ("image", "png"),
     "image/webp": ("image", "webp"),
     "video/mp4": ("video", "mp4"),
+    "video/x-m4v": ("video", "mp4"),
     "video/webm": ("video", "webm"),
     "video/quicktime": ("video", "mov"),
 }
@@ -36,6 +53,25 @@ BACKGROUND_SLOTS = {
 
 class GalleryError(Exception):
     """Raised for unsupported uploads or unknown items/slots."""
+
+
+def _file_path(item: dict) -> Path:
+    folder = VIDEO_DIR if item["kind"] == "video" else MEDIA_DIR
+    return data_store.DATA_DIR / folder / item["filename"]
+
+
+def _prepare_video_dir() -> None:
+    """Tag the video folder, and move videos uploaded before it existed
+    out of gallery/media. Runs once per start; a no-op after that."""
+    video_dir = data_store.DATA_DIR / VIDEO_DIR
+    video_dir.mkdir(parents=True, exist_ok=True)
+    tag = video_dir / "CACHEDIR.TAG"
+    if not tag.exists():
+        tag.write_text(_CACHEDIR_TAG)
+    for item in data_store.load_json(INDEX_PATH, default=[]):
+        old = data_store.DATA_DIR / MEDIA_DIR / item["filename"]
+        if item["kind"] == "video" and old.exists():
+            old.replace(_file_path(item))
 
 
 def _kind_and_ext(content_type: str) -> tuple[str, str]:
@@ -54,18 +90,19 @@ def _save(items: list[dict]) -> None:
     data_store.save_json(INDEX_PATH, items)
 
 
-def add_item(file_bytes: bytes, content_type: str) -> dict:
-    if len(file_bytes) > MAX_UPLOAD_BYTES:
-        raise GalleryError(
-            f"File is too large ({len(file_bytes) // (1024 * 1024)}MB) -- keep uploads under "
-            f"{MAX_UPLOAD_BYTES // (1024 * 1024)}MB."
-        )
+def add_item(stream, content_type: str) -> dict:
+    """Save an upload from a file-like object, streamed to disk in chunks."""
     kind, ext = _kind_and_ext(content_type)
+    limit = MAX_UPLOAD_BYTES[kind]
 
     item_id = uuid.uuid4().hex[:8]
     filename = f"{item_id}.{ext}"
-    path = data_store.DATA_DIR / MEDIA_DIR / filename
-    data_store.save_bytes(path, file_bytes)
+    path = _file_path({"kind": kind, "filename": filename})
+    try:
+        data_store.save_stream(path, stream, limit)
+    except data_store.TooLargeError:
+        noun = "Photos" if kind == "image" else "Videos"
+        raise GalleryError(f"File is too large. {noun} can be at most {limit // (1024 * 1024)}MB.")
 
     item = {
         "id": item_id,
@@ -88,8 +125,10 @@ def delete_item(item_id: str) -> None:
     removed = next(item for item in items if item["id"] == item_id)
 
     _save(remaining)
+    if public_video_id() == item_id:
+        set_public_video(None)
 
-    path = data_store.DATA_DIR / MEDIA_DIR / removed["filename"]
+    path = _file_path(removed)
     if path.exists():
         path.unlink()
 
@@ -99,7 +138,7 @@ def delete_item(item_id: str) -> None:
 def media_path(item_id: str):
     for item in list_items():
         if item["id"] == item_id:
-            path = data_store.DATA_DIR / MEDIA_DIR / item["filename"]
+            path = _file_path(item)
             return path if path.exists() else None
     return None
 
@@ -117,8 +156,36 @@ def set_background(slot: str, item_id: str) -> dict:
     if item["kind"] != "image":
         raise GalleryError("Only photos can be used as a background.")
 
-    src = data_store.DATA_DIR / MEDIA_DIR / item["filename"]
+    src = _file_path(item)
     data_store.save_bytes(background_path(slot), src.read_bytes())
 
     data_store.commit_and_push(f"Set {BACKGROUND_SLOTS[slot]['label']} background to {item_id}")
     return {"slot": slot, "item": item}
+
+
+def public_video_id() -> str | None:
+    return (data_store.load_json(PUBLIC_VIDEO_PATH, default={}) or {}).get("item_id")
+
+
+def public_video() -> dict | None:
+    """The gallery item the public site's Video section plays, if any."""
+    item_id = public_video_id()
+    if not item_id:
+        return None
+    return next((i for i in list_items() if i["id"] == item_id and i["kind"] == "video"), None)
+
+
+def set_public_video(item_id: str | None) -> dict | None:
+    """Play item_id in the public Video section, or show the placeholder for None."""
+    item = None
+    if item_id:
+        item = next((i for i in list_items() if i["id"] == item_id), None)
+        if item is None:
+            raise GalleryError(f"Unknown gallery item '{item_id}'.")
+        if item["kind"] != "video":
+            raise GalleryError("Only videos can be used in the Video section.")
+    data_store.save_json(PUBLIC_VIDEO_PATH, {"item_id": item["id"] if item else None})
+    return item
+
+
+_prepare_video_dir()
