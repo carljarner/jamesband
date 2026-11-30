@@ -2,7 +2,7 @@
 {% block title %}Repertoire{% endblock %}
 {% block container_class %}container--full{% endblock %}
 {% block content %}
-<div class="setlists-toolbar">
+<div class="page-toolbar">
   <h1>Repertoire</h1>
 </div>
 
@@ -13,7 +13,7 @@
   </div>
 </div>
 <div class="repertoire-wrap">
-  <table class="repertoire">
+  <table class="data-table repertoire">
     <thead>
       <tr>
         <th>Cover</th>
@@ -55,7 +55,7 @@
   </table>
 </div>
 
-<button type="button" id="add-song" class="add-row-btn band-only" title="Add a song" aria-label="Add a song">+</button>
+<button type="button" id="add-song" class="round-btn band-only" title="Add a song" aria-label="Add a song">+</button>
 
 <div id="confirm-modal" class="modal-overlay" hidden>
   <div class="modal-box modal-box--centered modal-box--confirm" role="dialog" aria-labelledby="confirm-text">

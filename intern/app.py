@@ -478,7 +478,7 @@ async def gigs_lyrics(gig_id: str):
 
 
 def _library_sections(docs: list[dict], by_song: dict, by_new: dict) -> dict:
-    """The Lead Sheets and Lyrics pages' sections: upcoming new songs and
+    """The Lead sheets and Lyrics pages' sections: upcoming new songs and
     repertoire songs, each with its doc (if any), plus docs not connected
     to a song shown elsewhere."""
     songs = repertoire.list_songs()

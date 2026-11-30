@@ -78,7 +78,7 @@ All other intern data is behind the login.
     logs everyone out.
   - `DATA_DIR`: `/data`.
   - `LEADSHEETS_API_TOKEN`: one of leadsheets.dk's `API_TOKEN` values. The
-    **+** (import) and circle-arrow (refresh) buttons on the Lead Sheets page
+    **+** (import) and circle-arrow (refresh) buttons on the Lead sheets page
     use it to copy sheets from leadsheets.dk. Sheets are only edited on
     leadsheets.dk; the copies here are read-only. `LEADSHEETS_API_URL` defaults to `https://leadsheets.dk`.
     Set it only to point at a local copy while developing.

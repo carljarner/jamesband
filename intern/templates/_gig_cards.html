@@ -1,16 +1,16 @@
 {# Expects: upcoming_setlists, past_setlists, card_href_base (e.g. "/gigs") #}
 {% if upcoming_setlists or past_setlists %}
-<section class="setlist-section">
+<section class="card-section">
   <h2>Upcoming</h2>
   {% if upcoming_setlists %}
-  <div class="setlist-cards">
+  <div class="card-grid">
     {% for setlist in upcoming_setlists %}
-    <a class="setlist-card" href="{{ card_href_base }}/{{ setlist.id }}">
-      <div class="setlist-card__header">
-        <span class="setlist-card__date">{{ setlist.date|dadate }}{% if setlist.start_time %}, {{ setlist.start_time }}{% endif %}</span>
-        <span class="setlist-card__venue">{{ setlist.venue or "Untitled gig" }}</span>
+    <a class="card" href="{{ card_href_base }}/{{ setlist.id }}">
+      <div class="card__header">
+        <span class="card__date">{{ setlist.date|dadate }}{% if setlist.start_time %}, {{ setlist.start_time }}{% endif %}</span>
+        <span class="card__venue">{{ setlist.venue or "Untitled gig" }}</span>
       </div>
-      <p class="setlist-card__lineup muted">{{ setlist.lineup or "No lineup recorded" }}</p>
+      <p class="card__lineup muted">{{ setlist.lineup or "No lineup recorded" }}</p>
       <p class="muted">{{ setlist.songs|length }} song{{ "" if setlist.songs|length == 1 else "s" }}</p>
     </a>
     {% endfor %}
@@ -20,17 +20,17 @@
   {% endif %}
 </section>
 
-<section class="setlist-section">
+<section class="card-section">
   <h2>Past gigs</h2>
   {% if past_setlists %}
-  <div class="setlist-cards">
+  <div class="card-grid">
     {% for setlist in past_setlists %}
-    <a class="setlist-card" href="{{ card_href_base }}/{{ setlist.id }}">
-      <div class="setlist-card__header">
-        <span class="setlist-card__date">{{ setlist.date|dadate }}{% if setlist.start_time %}, {{ setlist.start_time }}{% endif %}</span>
-        <span class="setlist-card__venue">{{ setlist.venue or "Untitled gig" }}</span>
+    <a class="card" href="{{ card_href_base }}/{{ setlist.id }}">
+      <div class="card__header">
+        <span class="card__date">{{ setlist.date|dadate }}{% if setlist.start_time %}, {{ setlist.start_time }}{% endif %}</span>
+        <span class="card__venue">{{ setlist.venue or "Untitled gig" }}</span>
       </div>
-      <p class="setlist-card__lineup muted">{{ setlist.lineup or "No lineup recorded" }}</p>
+      <p class="card__lineup muted">{{ setlist.lineup or "No lineup recorded" }}</p>
       <p class="muted">{{ setlist.songs|length }} song{{ "" if setlist.songs|length == 1 else "s" }}</p>
     </a>
     {% endfor %}

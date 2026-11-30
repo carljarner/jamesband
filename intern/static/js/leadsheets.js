@@ -80,7 +80,7 @@ importSearch.addEventListener('input', filterImport);
 
 document.getElementById('import-btn').addEventListener('click', () => openImport());
 // A song without a sheet opens the picker already searching for it.
-document.querySelectorAll('.leadsheet-card__find').forEach(btn => {
+document.querySelectorAll('.library-card__find').forEach(btn => {
   btn.addEventListener('click', () => openImport(btn.dataset.title));
 });
 

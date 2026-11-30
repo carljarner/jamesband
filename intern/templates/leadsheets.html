@@ -2,90 +2,90 @@
 {% block title %}Lead sheets{% endblock %}
 {% block container_class %}container--full{% endblock %}
 {% block content %}
-<div class="setlists-toolbar leadsheets-toolbar">
+<div class="page-toolbar page-toolbar--search">
   <h1>Lead sheets</h1>
-  <input type="search" id="library-search" class="leadsheets-search" placeholder="Search title or artist" aria-label="Search lead sheets" autocomplete="off" />
-  <div class="leadsheets-toolbar-actions band-only">
-    <button type="button" id="refresh-btn" class="add-row-btn add-row-btn--inline refresh-btn" title="Get the latest versions from leadsheets.dk" aria-label="Get the latest versions from leadsheets.dk">
+  <input type="search" id="library-search" class="page-toolbar__search" placeholder="Search title or artist" aria-label="Search lead sheets" autocomplete="off" />
+  <div class="page-toolbar__actions band-only">
+    <button type="button" id="refresh-btn" class="round-btn round-btn--inline round-btn--icon" title="Get the latest versions from leadsheets.dk" aria-label="Get the latest versions from leadsheets.dk">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <button type="button" id="import-btn" class="add-row-btn add-row-btn--inline" title="Import from leadsheets.dk" aria-label="Import from leadsheets.dk">+</button>
+    <button type="button" id="import-btn" class="round-btn round-btn--inline" title="Import from leadsheets.dk" aria-label="Import from leadsheets.dk">+</button>
   </div>
 </div>
 
-<p id="refresh-status" class="muted refresh-status" role="status"></p>
+<p id="refresh-status" class="muted toolbar-status" role="status"></p>
 
 {# A card for a song: links to its sheet when it has one; otherwise it opens
    the import picker searching for the song's title. #}
 {% macro song_card(title, artist, sheet, detail='') %}
-<li class="setlist-card leadsheet-card{{ '' if sheet else ' leadsheet-card--empty' }}" data-search="{{ (title ~ ' ' ~ (artist or '') ~ ' ' ~ (sheet.title if sheet else '')) | lower }}">
+<li class="card library-card{{ '' if sheet else ' library-card--empty' }}" data-search="{{ (title ~ ' ' ~ (artist or '') ~ ' ' ~ (sheet.title if sheet else '')) | lower }}">
   {% if sheet %}
-  <a href="/leadsheets/{{ sheet.id }}" class="leadsheet-card__link">
+  <a href="/leadsheets/{{ sheet.id }}" class="library-card__link">
   {% elif read_only %}
-  <div class="leadsheet-card__link">
+  <div class="library-card__link">
   {% else %}
-  <button type="button" class="leadsheet-card__link leadsheet-card__find" data-title="{{ title }}" title="Find a sheet for it on leadsheets.dk">
+  <button type="button" class="library-card__link library-card__find" data-title="{{ title }}" title="Find a sheet for it on leadsheets.dk">
   {% endif %}
-    <div class="setlist-card__header"><span>{{ title }}</span></div>
-    {% if artist %}<div class="leadsheet-card__artist">{{ artist }}</div>{% endif %}
-    {% if detail %}<div class="leadsheet-card__note">{{ detail }}</div>{% endif %}
+    <div class="card__header"><span>{{ title }}</span></div>
+    {% if artist %}<div class="library-card__artist">{{ artist }}</div>{% endif %}
+    {% if detail %}<div class="library-card__note">{{ detail }}</div>{% endif %}
   {% if sheet %}</a>{% elif read_only %}</div>{% else %}</button>{% endif %}
 </li>
 {% endmacro %}
 
-<section class="setlist-section leadsheet-section">
-  <h2>New songs <span class="muted leadsheet-section__count">{{ new_songs|length }}</span></h2>
+<section class="card-section library-section">
+  <h2>New songs <span class="muted library-section__count">{{ new_songs|length }}</span></h2>
   {% if new_songs %}
   {# Each song under the first upcoming gig it's on; gigs with none are left out. #}
   {% for gig in upcoming_gigs %}
   {% set gig_songs = new_songs | selectattr('gigs.0.id', 'equalto', gig.id) | list %}
   {% if gig_songs %}
-  <div class="leadsheet-subsection">
+  <div class="library-subsection">
     <h3>{{ gig.date|dadate }}{% if gig.venue %} · {{ gig.venue }}{% endif %}</h3>
-    <ul class="setlist-cards">
+    <ul class="card-grid">
       {% for song in gig_songs %}{{ song_card(song.title, song.artist, song.doc) }}{% endfor %}
     </ul>
   </div>
   {% endif %}
   {% endfor %}
   {% else %}
-  <p class="muted leadsheet-section__empty">No new songs on the upcoming setlists.</p>
+  <p class="muted library-section__empty">No new songs on the upcoming setlists.</p>
   {% endif %}
 </section>
 
-<section class="setlist-section leadsheet-section">
-  <h2>Repertoire <span class="muted leadsheet-section__count">{{ with_doc|length }}</span></h2>
+<section class="card-section library-section">
+  <h2>Repertoire <span class="muted library-section__count">{{ with_doc|length }}</span></h2>
   {% if with_doc %}
-  <ul class="setlist-cards">
+  <ul class="card-grid">
     {% for song in with_doc %}{{ song_card(song.title, song.artist, song.doc) }}{% endfor %}
   </ul>
   {% else %}
-  <p class="muted leadsheet-section__empty">No repertoire song has a sheet yet.</p>
+  <p class="muted library-section__empty">No repertoire song has a sheet yet.</p>
   {% endif %}
 </section>
 
-<section class="setlist-section leadsheet-section">
-  <h2>Missing <span class="muted leadsheet-section__count">{{ missing|length }}</span></h2>
+<section class="card-section library-section">
+  <h2>Missing <span class="muted library-section__count">{{ missing|length }}</span></h2>
   {% if missing %}
-  <ul class="setlist-cards">
+  <ul class="card-grid">
     {% for song in missing %}{{ song_card(song.title, song.artist, None) }}{% endfor %}
   </ul>
   {% else %}
-  <p class="muted leadsheet-section__empty">Every repertoire song has a sheet.</p>
+  <p class="muted library-section__empty">Every repertoire song has a sheet.</p>
   {% endif %}
 </section>
 
 {% if unlinked %}
-<section class="setlist-section leadsheet-section">
-  <h2>Not connected <span class="muted leadsheet-section__count">{{ unlinked|length }}</span></h2>
-  <p class="muted leadsheet-section__hint">Imported sheets not connected to a song. Open one to pick its song.</p>
-  <ul class="setlist-cards">
+<section class="card-section library-section">
+  <h2>Not connected <span class="muted library-section__count">{{ unlinked|length }}</span></h2>
+  <p class="muted library-section__hint">Imported sheets not connected to a song. Open one to pick its song.</p>
+  <ul class="card-grid">
     {% for sheet in unlinked %}
-    <li class="setlist-card leadsheet-card" data-search="{{ (sheet.title ~ ' ' ~ (sheet.artist or '')) | lower }}">
-      <a href="/leadsheets/{{ sheet.id }}" class="leadsheet-card__link">
-        <div class="setlist-card__header"><span>{{ sheet.title }}</span></div>
-        {% if sheet.artist %}<div class="leadsheet-card__artist">{{ sheet.artist }}</div>{% endif %}
-        {% if sheet.new_song %}<div class="leadsheet-card__note">"{{ sheet.new_song }}" is no longer on an upcoming setlist</div>{% endif %}
+    <li class="card library-card" data-search="{{ (sheet.title ~ ' ' ~ (sheet.artist or '')) | lower }}">
+      <a href="/leadsheets/{{ sheet.id }}" class="library-card__link">
+        <div class="card__header"><span>{{ sheet.title }}</span></div>
+        {% if sheet.artist %}<div class="library-card__artist">{{ sheet.artist }}</div>{% endif %}
+        {% if sheet.new_song %}<div class="library-card__note">"{{ sheet.new_song }}" is no longer on an upcoming setlist</div>{% endif %}
       </a>
     </li>
     {% endfor %}
