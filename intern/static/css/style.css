@@ -1539,8 +1539,10 @@ table.setlist-table tr.setlist-break-row:hover .setlist-break-cell__delete { opa
   margin: 1.5rem auto 0;
 }
 
-@media (max-width: 900px) {
-  .gig-layout { flex-direction: column; }
+/* Below 1100px the left column gets too narrow for the Lead sheets button,
+   so the gig details go on top, full width. */
+@media (max-width: 1100px) {
+  .gig-layout { flex-direction: column; align-items: stretch; }
 }
 
 .gig-details-box--standalone {
