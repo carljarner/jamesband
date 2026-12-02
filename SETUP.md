@@ -59,7 +59,14 @@ All other intern data is behind the login.
   `/Dockerfile`. Ports Exposes: `10000`.
 - Watch Paths: `intern/*.py`, `intern/routes/**`, `intern/requirements.txt`,
   `intern/Dockerfile`, `intern/.dockerignore`, `intern/templates/**`,
-  `intern/static/**`.
+  `intern/static/**`. Coolify (v4.5.3 at least) doesn't show this field for
+  deploy key apps, but webhook deploys still follow it, so it's set through
+  Coolify's API: turn on Settings → Advanced → API Access, make a token with
+  write permission, then
+  `PATCH https://coolify.jamesband.dk/api/v1/applications/<app uuid>` with
+  `{"watch_paths": "..."}`, one pattern per line (`\n`, not commas). The
+  UUID is the last part of the app's address in the dashboard. Delete the
+  token and turn API access off afterwards.
 - Persistent Storage: a directory mount from `/srv/jamesband/data` on the
   server to `/data` in the container. The nightly restic backup of `/srv`
   (`/usr/local/bin/backup-srv` on web-1, documented in the MatRevy README)

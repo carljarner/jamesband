@@ -1,7 +1,7 @@
 """Gallery: photos/videos the band uploads, the fixed background photo
 behind each section of the public site's one-page scroll, and the video
 clip its Video section plays. Setting a section's background overwrites the
-exact file public/css/styles.css already points to (e.g. images/dsbs_1.jpg),
+exact file public/styles.css already points to (e.g. images/dsbs_1.jpg),
 so the public site needs no changes to pick it up. The public video is just
 a pointer to a gallery item (PUBLIC_VIDEO_PATH); the public site asks
 /public/video.json which file to play.
