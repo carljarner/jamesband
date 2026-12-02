@@ -44,13 +44,21 @@ for (const path of ['/leadsheets', '/lyrics']) {
 // View only: every page shows, but nothing can be changed.
 await b.login('sub');
 await b.go('/gigs');
-t.check('guest login lands on Gigs, marked view only', (await b.ev(`location.pathname === '/gigs' && document.body.classList.contains('read-only')`)) === true);
+t.check('guest login lands on Gigs, read only', (await b.ev(`location.pathname === '/gigs' && document.body.classList.contains('read-only')`)) === true);
 if (gig) {
   await b.go(`${gig}/setlist`);
   t.check('guest: the setlist editor goes back to the gig', (await b.ev('location.pathname')) === gig);
 }
 const refused = await b.ev(`fetch('/gigs', { method: 'POST', body: new URLSearchParams({ date: '2030-01-01' }) }).then(r => r.status)`);
 t.check('guest: a change is refused', refused === 403, refused);
+
+// Log out, from the top bar, works for a guest too.
+t.check('a Log out button is in the top bar', (await b.ev(`!!document.querySelector('.topbar .logout-btn')`)) === true);
+await b.ev(`document.querySelector('.logout-btn').click()`);
+await new Promise(r => setTimeout(r, 800));
+t.check('Log out lands on the login page', (await b.ev('location.pathname')) === '/login');
+await b.go('/gigs');
+t.check('after logging out, pages ask for the password again', (await b.ev('location.pathname')) === '/login');
 
 t.finish(b.errors);
 b.close();

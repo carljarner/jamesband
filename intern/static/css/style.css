@@ -81,6 +81,23 @@ a { color: var(--accent-2); }
   gap: 0.6rem;
 }
 
+/* Log out, at the right end of the top bar on every page that has one. */
+.logout-form { margin: 0 0 0 auto; }
+.logout-btn {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--accent-2);
+  border-radius: 999px;
+  background: none;
+  color: var(--accent-2);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.logout-btn:hover { background: var(--accent-2-soft); }
+
 /* ---------- Common bits ---------- */
 a.back {
   color: var(--text-dim);
@@ -3149,17 +3166,6 @@ body.read-only select.lyrics-key-select:disabled:hover { background: transparent
    Edit controls carry .band-only and stay in the page for the scripts
    that look them up, just hidden. The server refuses every change anyway. */
 body.read-only .band-only { display: none !important; }
-.view-only-tag {
-  margin-left: auto;
-  padding: 0.15rem 0.6rem;
-  border: 1px solid var(--accent-2);
-  border-radius: 999px;
-  color: var(--accent-2);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
 body.read-only input[readonly],
 body.read-only textarea[readonly] { cursor: default; }
 /* An empty field shows nothing, not a hint to type something. */

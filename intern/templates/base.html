@@ -27,7 +27,9 @@
       <img src="/static/logo.png?v={{ static_version }}" alt="James Band" class="topbar__logo" />
       JAMES BAND &middot; INTERN
     </a>
-    {% if read_only %}<span class="view-only-tag" title="Substitute login: you can see everything but not change it">View only</span>{% endif %}
+    <form method="post" action="/logout" class="logout-form">
+      <button type="submit" class="logout-btn">Log out</button>
+    </form>
   </header>
   {% endblock %}
   {% block page_nav %}

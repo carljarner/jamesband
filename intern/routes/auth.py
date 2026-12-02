@@ -49,6 +49,12 @@ async def login(request: Request, password: str = Form(...)):
     return page(request, "login.html", {"error": "Wrong password"}, status_code=401)
 
 
+@router.post("/logout")
+async def logout(request: Request):
+    request.session.clear()
+    return RedirectResponse("/login", status_code=303)
+
+
 @router.get("/")
 async def home():
     return RedirectResponse("/gigs")

@@ -44,8 +44,9 @@ async def require_login(request: Request, call_next):
     if not public_path and not request.session.get("authed"):
         return RedirectResponse("/login")
     if not public_path and is_read_only(request):
-        # Every change is a POST; view only logins get none of them.
-        if request.method not in ("GET", "HEAD"):
+        # Every change is a POST; view only logins get none of them
+        # (logging out isn't a change).
+        if request.method not in ("GET", "HEAD") and path != "/logout":
             return Response(content="View only login can't make changes.", status_code=403)
         # Pages that only exist to create or edit.
         parts = path.strip("/").split("/")
