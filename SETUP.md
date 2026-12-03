@@ -94,11 +94,11 @@ All other intern data is behind the login.
 ### Data on the server
 
 Everything the app saves is stored under `/srv/jamesband/data` (`/data` in
-the container): `repertoire/`, `songs/`, `setlists/`, `leadsheets/`,
-`lyrics/` (with `lyrics_import.json`, the Google Doc the Lyrics page imports
-from), `gallery/`, and `public/` for the files the public page loads.
-`setlist/` holds the old Google Doc songbook, which the app no longer uses. The Docker image leaves out `intern/data/` (see `.dockerignore`), so a
-deploy never overwrites live data.
+the container): `repertoire/`, `setlists/` (the gigs), `leadsheets/`,
+`lyrics/`, `lyrics_import.json` (the Google Doc the Lyrics page imports
+from), `gallery/`, and `public/` for the files the public page loads. The
+Docker image leaves out `intern/data/` (see `.dockerignore`), so a deploy
+never overwrites live data.
 
 ## DNS on simply.com
 
