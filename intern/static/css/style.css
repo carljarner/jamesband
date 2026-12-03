@@ -2432,6 +2432,19 @@ select.lyrics-key-select:hover, select.lyrics-key-select:focus { background: var
   break-after: avoid;
 }
 .lyrics-body > h3:first-child { margin-top: 0; }
+/* The column break (Cmd+Enter): what follows starts the right column. It
+   takes no room (the border is paid back by the margin), so it can't push
+   a full left column over, and is only seen while editing. */
+.lyrics-body > hr {
+  height: 0;
+  margin: -1px 0 0;
+  border: 0;
+  border-top: 1px dashed transparent;
+  break-after: column;
+  -webkit-column-break-after: always;
+}
+.lyrics-body > hr + h3 { margin-top: 0; }
+.lyrics-body[contenteditable="true"] > hr { border-top-color: #c9c3ba; }
 .lyrics-body.is-empty::before {
   content: attr(data-placeholder);
   position: absolute;
@@ -2508,6 +2521,7 @@ body.read-only select.lyrics-key-select:disabled:hover { background: transparent
   /* Longer lyrics flow over the pages, with the margins on the paper. */
   .lyrics-sheet.is-long { page: lyrics-long; height: auto; min-height: 0; padding: 0; }
   .lyrics-field:empty::before, .lyrics-body.is-empty::before { content: none; }
+  .lyrics-body[contenteditable="true"] > hr { border-top-color: transparent; }
   .lyrics-key.is-empty { visibility: hidden; }
 }
 @page lyrics-long { size: A4 portrait; margin: 30px 40px 40px; }

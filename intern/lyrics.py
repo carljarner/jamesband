@@ -6,9 +6,11 @@ Like leadsheets.py, each song's lyrics are their own file under
 LYRICS_DIR, named "<id>.json". A doc is connected to a song through
 "repertoire_id" / "new_song" / "link_auto" (see song_links.py).
 
-"blocks" holds the text, top to bottom: [{"type": "section" | "line",
-"runs": [{"text": str, "hl": "blue" | "red" | None}]}]. A blank line is a
-line with no runs. Only that structure is stored -- never HTML.
+"blocks" holds the text, top to bottom: [{"type": "section" | "line" |
+"break", "runs": [{"text": str, "hl": "blue" | "red" | None}]}]. A blank
+line is a line with no runs. A "break" (no runs, at most one) is where the
+right column starts, typed with Cmd+Enter. Only that structure is stored --
+never HTML.
 """
 
 import re
@@ -20,7 +22,7 @@ import data_store
 import song_links
 
 LYRICS_DIR = "lyrics"
-BLOCK_TYPES = ("section", "line")
+BLOCK_TYPES = ("section", "line", "break")
 HIGHLIGHTS = ("blue", "red")
 MAX_BLOCKS = 2000
 MAX_TEXT = 2000
@@ -76,6 +78,11 @@ def _clean_blocks(blocks) -> list[dict]:
     for block in blocks:
         if not isinstance(block, dict) or block.get("type") not in BLOCK_TYPES:
             raise ValueError("Malformed lyrics.")
+        if block["type"] == "break":
+            # There are only two columns, so only the first break counts.
+            if not any(b["type"] == "break" for b in cleaned):
+                cleaned.append({"type": "break", "runs": []})
+            continue
         runs = block.get("runs", [])
         if not isinstance(runs, list):
             raise ValueError("Malformed lyrics.")

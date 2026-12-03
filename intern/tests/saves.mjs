@@ -80,6 +80,82 @@ if (missing.length >= 2) {
   t.skip('new lyrics (every repertoire song has lyrics in the data)');
 }
 
+// ── Lyrics column break: Cmd+Enter starts the right column at the caret's
+// line, only one of them, saved; again there removes it, as does Backspace.
+if (fixtures.lyrics) {
+  const cmdEnter = async () => {
+    for (const type of ['rawKeyDown', 'keyUp']) {
+      await b.send('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, modifiers: 4 });
+    }
+    await sleep(150);
+  };
+  // The caret at the start of the editor's nth line.
+  const caretAt = n => b.ev(`(() => {
+    const body = document.getElementById('lyrics-body');
+    body.focus();
+    const line = [...body.children].filter(el => el.tagName !== 'HR')[${n}];
+    getSelection().collapse(line, 0);
+    return line.textContent;
+  })()`);
+  // The text of the line after the break, whether it's in the right column,
+  // and how many breaks there are.
+  const breakState = () => b.ev(`(() => {
+    const body = document.getElementById('lyrics-body');
+    const hrs = body.querySelectorAll('hr');
+    const next = hrs[0] && hrs[0].nextElementSibling;
+    const box = body.getBoundingClientRect();
+    return { count: hrs.length, next: next ? next.textContent : null,
+             right: next ? next.getBoundingClientRect().left > box.left + box.width / 2 : false };
+  })()`);
+  const savedBreaks = () => b.ev(`fetch('/lyrics/${fixtures.lyrics}').then(r => r.text()).then(html =>
+    JSON.parse(html.match(/const initialDoc = (.*);/)[1]).blocks.map((bl, i) => bl.type === 'break' ? i : -1).filter(i => i >= 0))`);
+
+  await b.go(`/lyrics/${fixtures.lyrics}`);
+  const third = await caretAt(3);
+  await cmdEnter();
+  let state = await breakState();
+  t.check('Cmd+Enter puts a column break before the line', state.count === 1 && state.next === third, state);
+  t.check('the line after the break starts the right column', state.right, state);
+  await sleep(1500);
+  t.check('the column break saves', (await lyricsStatus()) === 'Saved' && (await savedBreaks()).length === 1, await savedBreaks());
+  await b.go(`/lyrics/${fixtures.lyrics}`);
+  state = await breakState();
+  t.check('the column break is kept', state.count === 1 && state.next === third && state.right, state);
+
+  const fifth = await caretAt(5);
+  await cmdEnter();
+  state = await breakState();
+  t.check('Cmd+Enter elsewhere moves the break', state.count === 1 && state.next === fifth, state);
+  await caretAt(5);
+  await cmdEnter();
+  state = await breakState();
+  t.check('Cmd+Enter where the break is removes it', state.count === 0, state);
+
+  await caretAt(4);
+  await cmdEnter();
+  const lines = await b.ev(`document.getElementById('lyrics-body').querySelectorAll(':scope > :not(hr)').length`);
+  for (const type of ['rawKeyDown', 'keyUp']) await b.send('Input.dispatchKeyEvent', { type, key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 });
+  await sleep(150);
+  state = await breakState();
+  const linesAfter = await b.ev(`document.getElementById('lyrics-body').querySelectorAll(':scope > :not(hr)').length`);
+  t.check('Backspace after the break removes just the break', state.count === 0 && lines === linesAfter, [state, lines, linesAfter]);
+
+  // Split mid line: the rest of the line starts the right column.
+  await b.ev(`(() => {
+    const body = document.getElementById('lyrics-body');
+    body.textContent = '';
+    for (const text of ['One', 'Two three']) { const d = document.createElement('div'); d.textContent = text; body.appendChild(d); }
+    body.focus();
+    getSelection().collapse(body.children[1].firstChild, 4);
+  })()`);
+  await cmdEnter();
+  const split = await b.ev(`[...document.getElementById('lyrics-body').children].map(el => el.tagName === 'HR' ? '|' : el.textContent).join(',')`);
+  t.check('Cmd+Enter mid line splits it there', split === 'One,Two ,|,three', split);
+  await sleep(1500);
+  const pdf = await b.ev(`fetch('/lyrics/${fixtures.lyrics}/pdf').then(r => r.status + ' ' + r.headers.get('content-type'))`);
+  t.check('lyrics with a column break make a PDF', pdf === '200 application/pdf', pdf);
+}
+
 // ── Failed saves: while `failing`, every POST fails as if the network dropped.
 let failing = false;
 b.onEvent(msg => {

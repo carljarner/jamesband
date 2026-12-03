@@ -3,7 +3,8 @@
 a gig lead sheet's (static/js/leadsheet-view.js, renderSvg): the title and
 artist centred, the singer top left, and the key top right with an arrow
 for how far it's transposed. Then the lyrics in two columns, the left one
-filling first. Section headings are bold and highlights keep their blue
+filling first, or up to the column break if there is one. Section
+headings are bold and highlights keep their blue
 or red.
 
 Each song starts on a new page; lyrics too long for one page continue in
@@ -31,6 +32,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
     BaseDocTemplate, Flowable, Frame, NextPageTemplate, PageBreak, PageTemplate, Paragraph, Spacer,
 )
+from reportlab.platypus.doctemplate import LCActionFlowable
 
 PX = 0.75  # one CSS px (a lead sheet's SVG unit) in points
 PAGE_W, PAGE_H = A4
@@ -100,7 +102,19 @@ def _run_markup(run: dict) -> str:
     return f'<span backColor="{color}">{text}</span>' if color else text
 
 
+class _ColumnBreak(LCActionFlowable):
+    """The lyrics' column break: what follows starts the right column. If
+    the left column has already run over into the right one, it does
+    nothing: unlike the editor's page, a PDF page can't grow to make room."""
+
+    def apply(self, doc):
+        if doc.frame is doc.pageTemplate.frames[0]:
+            doc.handle_frameEnd()
+
+
 def _block_flowable(block: dict):
+    if block.get("type") == "break":
+        return _ColumnBreak()
     runs = [run for run in block.get("runs", []) if run.get("text")]
     if not "".join(run["text"] for run in runs).strip():
         return Spacer(1, LEADING)  # a blank line

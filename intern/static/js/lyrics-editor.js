@@ -1,19 +1,20 @@
 /* The lyrics editor: an A4 page in two columns, written like the band's old
  * Google Doc. Only a few things are possible on purpose: plain lines,
- * section headings ("Vers 1", "Omkvæd", ... typed, not picked) and a blue
- * or red highlight. The text is a native contenteditable, so undo/redo and
- * the usual keys just work: sections are <h3>, lines <div>, highlights
- * spans with a background colour.
+ * section headings ("Vers 1", "Omkvæd", ... typed, not picked), a blue
+ * or red highlight, and one column break (Cmd+Enter). The text is a native
+ * contenteditable, so undo/redo and the usual keys just work: sections are
+ * <h3>, lines <div>, highlights spans with a background colour, the column
+ * break an <hr>.
  *
  * What's saved is never HTML but blocks (see lyrics.py):
- *   [{type: 'section' | 'line', runs: [{text, hl: 'blue' | 'red' | null}]}]
+ *   [{type: 'section' | 'line' | 'break', runs: [{text, hl: 'blue' | 'red' | null}]}]
  * read back from the page by serialize() and drawn by renderBlocks().
  */
 (function () {
   const { HL_COLORS, blockElement } = LyricsRender;
   const SAVE_DELAY = 800;
   const RETRY_DELAY = 5000;
-  const BLOCK_TAGS = new Set(['DIV', 'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI', 'UL', 'OL', 'BLOCKQUOTE', 'PRE', 'TABLE', 'TR', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER']);
+  const BLOCK_TAGS = new Set(['HR', 'DIV', 'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI', 'UL', 'OL', 'BLOCKQUOTE', 'PRE', 'TABLE', 'TR', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER']);
   const SECTION_RE = /^\s*\[(.+?)\]\s*$/;
 
   const doc = initialDoc;
@@ -82,7 +83,8 @@
 
   /* ---------- Blocks <-> page ---------- */
 
-  // Reads the blocks out of a container (the editor, or pasted HTML).
+  // Reads the blocks out of a container (the editor, or pasted HTML),
+  // with the first <hr> as the column break.
   function serialize(root) {
     const blocks = [];
     let cur = null;
@@ -110,6 +112,13 @@
         if (child.nodeType !== Node.ELEMENT_NODE) continue;
         const tag = child.tagName;
         if (tag === 'STYLE' || tag === 'SCRIPT' || tag === 'TITLE' || tag === 'META') continue;
+        if (tag === 'HR') {
+          if (!blocks.some(b => b.type === 'break')) {
+            cur = { type: 'break', runs: [], closed: true };
+            blocks.push(cur);
+          }
+          continue;
+        }
         if (tag === 'BR') {
           // A <br> ends the line; one at the end of a block is only there to
           // keep an empty line open, which the block's own end does too.
@@ -205,6 +214,37 @@
     return null;
   }
 
+  /* ---------- Column break ---------- */
+
+  // Cmd+Enter / Ctrl+Enter: the right column starts at the caret's line
+  // (a line split at the caret, like Enter). There's only one break, so it
+  // moves here; pressed again where it already is, it goes away.
+  function columnBreak() {
+    const sel = selectionInBody();
+    if (!sel) return;
+    if (!sel.isCollapsed) sel.collapseToStart();
+    let block = currentBlock();
+    if (!block || block.tagName === 'HR') return;
+    const before = document.createRange();
+    before.setStart(block, 0);
+    before.setEnd(sel.anchorNode, sel.anchorOffset);
+    const atStart = !before.toString();
+    const old = body.querySelector(':scope > hr');
+    if (atStart && old && block.previousElementSibling === old) {
+      old.remove();
+      changed();
+      return;
+    }
+    if (!atStart) {
+      document.execCommand('insertParagraph');
+      block = currentBlock();
+      if (!block) return;
+    }
+    body.querySelectorAll('hr').forEach(hr => hr.remove());
+    body.insertBefore(blockElement({ type: 'break', runs: [] }), block);
+    changed();
+  }
+
   /* ---------- Formatting ---------- */
 
   function setBlockType(type) {
@@ -249,6 +289,11 @@
 
   body.addEventListener('keydown', e => {
     const mod = e.metaKey || e.ctrlKey;
+    if (e.key === 'Enter' && mod && !e.altKey && !e.shiftKey) {
+      e.preventDefault();
+      columnBreak();
+      return;
+    }
     // Few features on purpose: no bold, italic or underline.
     if (mod && !e.altKey && ['b', 'i', 'u'].includes(e.key.toLowerCase())) {
       e.preventDefault();
@@ -294,7 +339,9 @@
     let blocks;
     if (html) {
       const parsed = new DOMParser().parseFromString(html, 'text/html');
-      blocks = serialize(parsed.body);
+      // A pasted <hr> (a Google Doc page break, say) isn't a column break:
+      // that's only ever made here, with Cmd+Enter.
+      blocks = serialize(parsed.body).filter(b => b.type !== 'break');
     } else {
       blocks = data.getData('text/plain').split(/\r\n|\r|\n/).map(line => ({
         type: 'line', runs: line ? [{ text: line, hl: null }] : [],

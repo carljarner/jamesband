@@ -2,14 +2,17 @@
  * shows: used by the editor itself (static/lyrics-editor.js) and, read
  * only, by the gig's live mode.
  *
- *   blocks: [{type: 'section' | 'line', runs: [{text, hl: 'blue' | 'red' | null}]}]
+ *   blocks: [{type: 'section' | 'line' | 'break', runs: [{text, hl: 'blue' | 'red' | null}]}]
+ *
+ * A 'break' is where the right column starts (see style.css).
  */
 (function () {
   const HL_COLORS = { blue: 'rgb(201, 226, 255)', red: 'rgb(255, 205, 205)' };
 
   // One block as the editor holds it: sections are <h3>, lines <div>,
-  // highlights spans with a background colour.
+  // highlights spans with a background colour, the column break an <hr>.
   function blockElement(block) {
+    if (block.type === 'break') return document.createElement('hr');
     const el = document.createElement(block.type === 'section' ? 'h3' : 'div');
     for (const run of block.runs) {
       if (run.hl && HL_COLORS[run.hl]) {
@@ -70,7 +73,8 @@
     const body = sheetEl.querySelector('.lyrics-body');
     sheetEl.classList.remove('is-long');
     const box = body.getBoundingClientRect();
-    const last = body.lastElementChild && body.lastElementChild.getBoundingClientRect();
+    const lines = body.querySelectorAll(':scope > :not(hr)');
+    const last = lines.length && lines[lines.length - 1].getBoundingClientRect();
     const over = body.scrollWidth > body.clientWidth + 2
       || Boolean(last && (last.left >= box.right - 2 || last.bottom > box.bottom + 2));
     sheetEl.classList.toggle('is-long', over);
