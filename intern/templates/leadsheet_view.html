@@ -4,7 +4,7 @@
 {% block content %}
 <p class="no-print"><a class="back" href="/leadsheets">&larr; Lead sheets</a></p>
 
-{% include "_leadsheet_editor_body.html" %}
+{% include "_leadsheet_view.html" %}
 {% endblock %}
 
 {% block scripts %}
@@ -13,5 +13,5 @@
   const leadsheetId = {{ sheet.id|tojson }};
   const songChoicesData = {{ song_choices|tojson }};
 </script>
-<script src="/static/js/leadsheet-editor.js?v={{ static_version }}"></script>
+<script src="/static/js/leadsheet-view.js?v={{ static_version }}"></script>
 {% endblock %}

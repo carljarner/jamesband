@@ -6,7 +6,7 @@ it's played in (see lyrics_pdf.py). Songs without lyrics are listed on a
 note page at the front, so the information travels with the file itself
 rather than needing a separate UI warning.
 
-Lead sheets are only drawn in the browser (static/js/leadsheet-editor.js), so
+Lead sheets are only drawn in the browser (static/js/leadsheet-view.js), so
 here we just work out which sheet each song uses and how far to transpose
 it; the gig's lead-sheets page renders and merges them into the PDF.
 """

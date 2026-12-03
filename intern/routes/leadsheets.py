@@ -85,7 +85,7 @@ async def leadsheet_page(request: Request, leadsheet_id: str):
         sheet = leadsheets.get_leadsheet(leadsheet_id)
     except KeyError:
         raise HTTPException(status_code=404)
-    return page(request, "leadsheet_editor.html", {
+    return page(request, "leadsheet_view.html", {
         "sheet": sheet,
         "song_choices": song_links.song_choices(leadsheets.list_leadsheets()),
     })

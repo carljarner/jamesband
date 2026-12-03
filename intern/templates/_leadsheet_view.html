@@ -1,0 +1,47 @@
+{# A lead sheet's page: the sheet, and the Transpose, Song and Links boxes
+   beside it. Shared by the lead sheet page (leadsheet_view.html) and the
+   gig pages that draw sheets with the same script (leadsheets_bundle.html,
+   gig_live.html) -- static/js/leadsheet-view.js looks these ids up on load. #}
+<div class="viewer-bar only-viewer no-print">
+  <div class="viewer-bar__text">
+    <div id="viewer-title" class="viewer-bar__title"></div>
+    <div id="viewer-artist" class="viewer-bar__artist"></div>
+  </div>
+  <button type="button" id="viewer-pdf-btn" class="primary">PDF</button>
+</div>
+
+<div class="editor-layout">
+  <div id="left-column" class="editor-palette editor-palette--left no-print">
+    <div class="edit-box transpose-box">
+      <div class="eb-head eb-head--toggle">
+        <span class="eb-head-title">Transpose</span>
+      </div>
+      <div id="transpose-box"></div>
+    </div>
+    <button type="button" id="practice-print-btn" class="btn-small practice-print desktop-only">Print</button>
+  </div>
+
+  <div class="page-column">
+    <div id="page-wrap" class="page-wrap">
+      <svg id="sheet-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </div>
+
+  <div id="right-column" class="editor-palette editor-palette--side no-print">
+    <div class="edit-box link-box band-only">
+      <div class="eb-head"><span class="eb-head-title">Song</span></div>
+      <button type="button" id="sheet-repertoire" class="song-pick__button" aria-haspopup="listbox" aria-expanded="false" aria-controls="sheet-song-list" title="The song this sheet is for. Gig lead sheet PDFs use it."></button>
+      <div id="sheet-song-list" class="song-pick__list" role="listbox" aria-label="Song" hidden></div>
+      <div id="sheet-link-status" class="eb-hint link-status is-unlinked" hidden>Not connected to a song, so gig PDFs won't find it.</div>
+      <div id="sheet-repertoire-hint" class="eb-hint" hidden></div>
+    </div>
+    <div class="edit-box practice-box">
+      <div class="eb-head"><span class="eb-head-title">Links</span></div>
+      <div id="practice-links" class="practice-links"></div>
+    </div>
+  </div>
+</div>
+
+<div id="viewer-share" class="viewer-share only-viewer no-print" hidden>
+  <button type="button" id="viewer-share-btn" class="primary">Share</button>
+</div>

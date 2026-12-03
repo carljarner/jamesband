@@ -494,7 +494,7 @@
 
   /* ---------- Song ---------- */
   // Which song these lyrics are for, picked like a lead sheet's (see
-  // leadsheet-editor.js): a button showing the song, opening a list of the
+  // leadsheet-view.js): a button showing the song, opening a list of the
   // upcoming new songs and the repertoire. Songs that already have lyrics
   // are greyed out and struck through; picking the connected song again
   // disconnects it. Before the first save the pick is just remembered, and

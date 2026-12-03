@@ -38,7 +38,7 @@
 {# The editor's own sheet page, off screen: each song is drawn here and its
    markup copied onto the stage. #}
 <div class="bundle-render" aria-hidden="true">
-  {% include "_leadsheet_editor_body.html" %}
+  {% include "_leadsheet_view.html" %}
 </div>
 {% endblock %}
 
@@ -49,7 +49,7 @@
   const initialSheet = plan.pages.length ? plan.pages[0].sheet : { title: '', elements: [] };
   const leadsheetId = '';
 </script>
-<script src="/static/js/leadsheet-editor.js?v={{ static_version }}"></script>
+<script src="/static/js/leadsheet-view.js?v={{ static_version }}"></script>
 <script src="/static/js/lyrics-render.js?v={{ static_version }}"></script>
 <script src="/static/js/gig-live.js?v={{ static_version }}"></script>
 {% endblock %}

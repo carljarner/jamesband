@@ -1,4 +1,4 @@
-/* A gig's lead sheets as one PDF, drawn by leadsheet-editor.js. Opened
+/* A gig's lead sheets as one PDF, drawn by leadsheet-view.js. Opened
  * from the gig page it runs in a hidden frame and hands the PDF back.
  */
 (function () {

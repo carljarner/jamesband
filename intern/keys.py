@@ -47,7 +47,7 @@ _FLAT_MAJOR_ROOTS = {1, 3, 5, 8, 10}  # Db Eb F Ab Bb
 
 def prefers_flats(pc: int, minor: bool) -> bool:
     """Whether a key on pitch class `pc` (C = 0) is spelled with flats -- by
-    its relative major, like the lead sheet editor's semitonePrefersFlats."""
+    its relative major, like the lead sheet view's semitonePrefersFlats."""
     major = (pc + 3) % 12 if minor else pc
     return major in _FLAT_MAJOR_ROOTS or (minor and major == 6)
 

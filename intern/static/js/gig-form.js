@@ -233,7 +233,7 @@ gigForm.addEventListener('change', saver.save);
 gigForm.addEventListener('submit', e => { e.preventDefault(); saver.save(); });
 
 /* ---------- Lead sheets PDF (stays on the page) ---------- */
-// The sheets can only be drawn by the lead sheet editor's script, so the
+// The sheets can only be drawn by the lead sheet page's script, so the
 // gig's lead-sheets page runs in a hidden frame, reports its progress here
 // and hands back the finished PDF, which we download.
 const bundleModal = document.getElementById('bundle-modal');
