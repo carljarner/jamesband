@@ -57,7 +57,7 @@ def _existing_ids() -> set[str]:
 def list_leadsheets() -> list[dict]:
     if not _dir().exists():
         return []
-    sheets = [json.loads(p.read_text()) for p in _dir().glob("*.json")]
+    sheets = [json.loads(p.read_text(encoding="utf-8")) for p in _dir().glob("*.json")]
     return sorted(sheets, key=lambda sheet: sheet["title"].casefold())
 
 
@@ -65,13 +65,13 @@ def get_leadsheet(leadsheet_id: str) -> dict:
     path = _path(leadsheet_id)
     if not path.exists():
         raise KeyError(leadsheet_id)
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def _save(sheet: dict) -> None:
-    path = _path(sheet["id"])
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(sheet, indent=2))
+    # Atomic, like every other write (data_store): a crash mid-save never
+    # leaves a half-written sheet.
+    data_store.save_json(f"{LEADSHEETS_DIR}/{sheet['id']}.json", sheet)
 
 
 def _unique_id(title: str, existing_ids: set[str]) -> str:
