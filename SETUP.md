@@ -59,16 +59,15 @@ All other intern data is behind the login.
   secret from the resource's Webhooks tab) makes pushes trigger deploys.
 - Build Pack: Dockerfile. Base Directory: `/intern`. Dockerfile Location:
   `/Dockerfile`. Ports Exposes: `10000`.
-- Watch Paths: `intern/*.py`, `intern/routes/**`, `intern/requirements.txt`,
-  `intern/Dockerfile`, `intern/.dockerignore`, `intern/templates/**`,
-  `intern/static/**`. Coolify (v4.5.3 at least) doesn't show this field for
-  deploy key apps, but webhook deploys still follow it, so it's set through
-  Coolify's API: turn on Settings → Advanced → API Access, make a token with
-  write permission, then
+- Watch Paths: `intern/**`, so pushes that only change `public/` or the
+  docs at the repo root don't rebuild the app. Coolify (v4.5.3 at least)
+  doesn't show this field for deploy key apps, but webhook deploys still
+  follow it, so it's set through Coolify's API: turn on Settings → Advanced
+  → API Access, make a token with write permission, then
   `PATCH https://coolify.jamesband.dk/api/v1/applications/<app uuid>` with
-  `{"watch_paths": "..."}`, one pattern per line (`\n`, not commas). The
-  UUID is the last part of the app's address in the dashboard. Delete the
-  token and turn API access off afterwards.
+  `{"watch_paths": "intern/**"}` (several patterns go one per line, `\n`,
+  not commas). The UUID is the last part of the app's address in the
+  dashboard. Delete the token and turn API access off afterwards.
 - Persistent Storage: a directory mount from `/srv/jamesband/data` on the
   server to `/data` in the container. The nightly restic backup of `/srv`
   (`/usr/local/bin/backup-srv` on web-1, documented in the MatRevy README)

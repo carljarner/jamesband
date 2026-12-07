@@ -37,12 +37,12 @@ leadsheets.dk) is in `../CLAUDE.md`.
   `/public/` (`public_path` in `app.py`). `/public/` and `/gigs.ics` carry
   only public-safe data (title/artist/cover; date/time/venue). Never add
   lineup, notes, transpositions or anything else there.
-- **Coolify Watch Paths decide what deploys:** `intern/*.py`,
-  `intern/routes/**`, `intern/requirements.txt`, `intern/Dockerfile`,
-  `intern/.dockerignore`, `intern/templates/**`, `intern/static/**`. Code in
-  a new folder under `intern/` won't trigger a deploy until the watch paths
-  are changed, which has to go through Coolify's API (SETUP.md shows how).
-  Tell Carl when a change needs that.
+- **Coolify Watch Paths decide what deploys:** `intern/**`, so any push
+  that changes something under `intern/` (tests and docs there included)
+  rebuilds the app, and pushes that only touch `public/` or the root docs
+  don't. Carl chose the one broad pattern over a list of folders, so a new
+  folder under `intern/` deploys without anyone remembering to change
+  Coolify. Keep it that way.
 - **Routes answer one way** (`routes/__init__.py`): pages are GETs rendering
   a template through `web.page()`; everything else answers a page's `fetch`
   with JSON, 204, or a 4xx with a short plain-text message the page shows
@@ -138,8 +138,7 @@ leadsheets.dk) is in `../CLAUDE.md`.
 3. If it only creates or edits, add it to the guest redirects in
    `app.py`. If it must work without a login, add it to `public_path` and
    keep it public-safe.
-4. A new folder under `intern/` needs the Coolify watch paths changed.
-5. Add tests to `intern/tests/`, a rule file in `.claude/rules/` and a row
+4. Add tests to `intern/tests/`, a rule file in `.claude/rules/` and a row
    to "Where to look"; describe it for people in SETUP.md if it affects
    hosting.
 
