@@ -8,6 +8,8 @@ James Band runs as two parts from this one repo:
 | Intern app | `intern/` | Coolify on the Hetzner server `web-1` | `https://intern.jamesband.dk` |
 
 DNS is on simply.com. The repo is `github.com/carljarner/jamesband`.
+How the code works (internals, contracts, landmines) is in `CLAUDE.md` and
+`.claude/rules/`.
 
 The public page is static. It loads `repertoire.json` and the four section
 backgrounds from the intern app's public endpoints, so they're never stored
