@@ -18,7 +18,11 @@ leadsheets.dk) is in `../CLAUDE.md`.
 - FastAPI + Jinja templates + plain JS, no build step. Python 3.12
   (`intern/Dockerfile`, which also installs Liberation Sans for the lyrics
   PDF); dependencies pinned in `intern/requirements.txt` (reportlab and pypdf
-  for PDFs, requests for leadsheets.dk, iTunes and Google Docs).
+  for PDFs, requests for leadsheets.dk, iTunes and Google Docs). Starlette is
+  pinned too, though FastAPI pulls it in, so a rebuild can't change it
+  quietly. Check for known holes with
+  `uvx pip-audit -r intern/requirements.txt`; after an update, the tests
+  plus comparing the lyrics PDF before and after are the check.
 - **Browser tests:** `intern/tests/run.sh` (modals, pages, saves; `styles
   <rev>` for changes that shouldn't look different). Run them after any
   change to the app (`/verify`).
