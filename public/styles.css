@@ -12,7 +12,14 @@
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+  /* Safari on an iPhone held sideways enlarges the text in wide blocks (a
+     status line, a paragraph) and leaves the rest, so sizes stop matching.
+     100% turns that off; zooming still works. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 
 body {
   margin: 0;
