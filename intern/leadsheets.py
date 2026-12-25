@@ -25,7 +25,6 @@ writes it into both whenever a sheet is imported, refreshed or
 (re)connected.
 """
 
-import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -44,10 +43,6 @@ def _dir() -> Path:
     return data_store.DATA_DIR / LEADSHEETS_DIR
 
 
-def _path(leadsheet_id: str) -> Path:
-    return _dir() / f"{leadsheet_id}.json"
-
-
 def _existing_ids() -> set[str]:
     if not _dir().exists():
         return set()
@@ -57,15 +52,15 @@ def _existing_ids() -> set[str]:
 def list_leadsheets() -> list[dict]:
     if not _dir().exists():
         return []
-    sheets = [json.loads(p.read_text(encoding="utf-8")) for p in _dir().glob("*.json")]
+    sheets = [data_store.load_json(f"{LEADSHEETS_DIR}/{p.name}") for p in _dir().glob("*.json")]
     return sorted(sheets, key=lambda sheet: sheet["title"].casefold())
 
 
 def get_leadsheet(leadsheet_id: str) -> dict:
-    path = _path(leadsheet_id)
-    if not path.exists():
+    sheet = data_store.load_json(f"{LEADSHEETS_DIR}/{leadsheet_id}.json")
+    if sheet is None:
         raise KeyError(leadsheet_id)
-    return json.loads(path.read_text(encoding="utf-8"))
+    return sheet
 
 
 def _save(sheet: dict) -> None:
@@ -217,9 +212,14 @@ def links() -> dict[str, dict]:
 def auto_link() -> None:
     """Connect sheets whose connection was never decided by title (see
     song_links.auto_link), then bring the songs' keys in line with their
-    sheets. Every route that imports, refreshes or shows sheets runs it."""
-    song_links.auto_link(list_leadsheets(), _save)
-    sync_song_keys()
+    sheets. Every route that imports, refreshes or shows sheets runs it; it
+    only does something when anything changed (song_links.when_changed)."""
+
+    def link() -> None:
+        song_links.auto_link(list_leadsheets(), _save)
+        sync_song_keys()
+
+    song_links.when_changed(LEADSHEETS_DIR, link)
 
 
 def sheet_key(sheet: dict) -> str:

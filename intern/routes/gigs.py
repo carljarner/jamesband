@@ -193,8 +193,10 @@ async def setlist_save(gig_id: str, songs: str = Form("[]")):
 
 @router.post("/gigs/{gig_id}/setlist/add-to-repertoire")
 async def setlist_add_to_repertoire(gig_id: str):
+    wanted = repertoire.covers_for_merge(_get_gig(gig_id)["songs"])
+    covers = await run_in_threadpool(repertoire.find_covers, wanted)
     try:
-        result = gigs.add_to_repertoire(gig_id)
+        result = gigs.add_to_repertoire(gig_id, covers)
     except KeyError:
         raise HTTPException(status_code=404)
     # A song that just joined the repertoire may take over a sheet (and its key).

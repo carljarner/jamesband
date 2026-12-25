@@ -10,8 +10,10 @@ repertoire, auto_link() moves the doc over to it. "link_auto" marks a
 connection made by title matching rather than picked by hand.
 """
 
+from datetime import date
 from typing import Callable
 
+import data_store
 import gigs
 import keys
 import repertoire
@@ -165,6 +167,29 @@ def auto_link(docs: list[dict], save: Callable[[dict], None]) -> None:
             free_new.remove(song)
         doc["link_auto"] = True
         save(doc)
+
+
+# {folder of docs: what auto_link last had to go by}, see when_changed.
+_last_linked: dict[str, tuple] = {}
+
+
+def when_changed(folder: str, link: Callable[[], None]) -> None:
+    """Runs `link` (an auto_link of the docs in `folder`), unless nothing it
+    goes by has changed since it last ran: the docs, the repertoire, the
+    gigs, or the date, which decides which gigs are upcoming.
+
+    Noted as it was before linking: when linking changes a file it runs once
+    more next time, since one connection can clear the way for another."""
+    now = (
+        date.today(),
+        data_store.stamp(folder),
+        data_store.stamp(repertoire.REPERTOIRE_PATH),
+        data_store.stamp(gigs.GIGS_PATH),
+    )
+    if _last_linked.get(folder) == now:
+        return
+    link()
+    _last_linked[folder] = now
 
 
 def library_sections(docs: list[dict]) -> dict:

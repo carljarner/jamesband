@@ -10,6 +10,7 @@ hand.
 
 import json
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 import requests
 
@@ -65,6 +66,20 @@ def _fetch_cover(title: str, artist: str) -> str:
         return ""
 
 
+def find_covers(wanted: list[tuple[str, str]]) -> dict[tuple[str, str], str]:
+    """{(title, artist): cover} for each wanted, looked up a few at a time.
+    This waits for the network, so routes run it in a thread, before they
+    call what stores the covers (add_song, update_song, merge_from_setlist).
+    Those must stay on the event loop: nothing else runs there between
+    their reading a file and saving it, which is what keeps two changes at
+    once from losing one."""
+    wanted = list(dict.fromkeys(wanted))
+    if not wanted:
+        return {}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return dict(zip(wanted, pool.map(lambda song: _fetch_cover(*song), wanted)))
+
+
 def export_public() -> None:
     """Regenerate public/repertoire.json -- only the public-safe fields
     (title/artist/cover), the rest are internal transposition notes."""
@@ -83,38 +98,62 @@ def _save(songs: list[dict]) -> None:
     export_public()
 
 
-def add_song(fields: dict) -> dict:
-    """A brand-new song isn't connected to a lead sheet yet; once one is,
-    sync_sheet_keys gives it the sheet's key."""
+def new_song(fields: dict) -> dict:
+    """A song from the page's fields, not stored yet (see add_song), without
+    its cover."""
     song = {"id": uuid.uuid4().hex[:8]}
     song.update({field: clean_field(field, fields.get(field)) for field in FIELDS})
-    song["cover"] = _fetch_cover(song["title"], song["artist"])
+    return song
+
+
+def add_song(song: dict, covers: dict) -> dict:
+    """Store a new_song(), with its cover from find_covers(). It isn't
+    connected to a lead sheet yet; once one is, sync_sheet_keys gives it the
+    sheet's key."""
+    song["cover"] = covers.get((song["title"], song["artist"]), "")
     songs = list_songs()
     songs.append(song)
     _save(songs)
     return song
 
 
-def update_song(song_id: str, fields: dict) -> dict:
-    songs = list_songs()
+def _set_fields(song: dict, fields: dict) -> bool:
+    """Change a song's fields; True if its cover should be looked up."""
+    retitled = False
+    for field in FIELDS:
+        if field in fields:
+            new_value = clean_field(field, fields[field])
+            if field in ("title", "artist") and new_value != song.get(field):
+                retitled = True
+            song[field] = new_value
+    if "cover" in fields:
+        # An explicit cover (e.g. a manual fix in the UI) always wins
+        # over auto-lookup, even if the title/artist also changed.
+        song["cover"] = str(fields["cover"] or "").strip()
+        return False
+    return retitled or not song.get("cover")
+
+
+def _get_song(songs: list[dict], song_id: str) -> dict:
     for song in songs:
         if song["id"] == song_id:
-            retitled = False
-            for field in FIELDS:
-                if field in fields:
-                    new_value = clean_field(field, fields[field])
-                    if field in ("title", "artist") and new_value != song.get(field):
-                        retitled = True
-                    song[field] = new_value
-            if "cover" in fields:
-                # An explicit cover (e.g. a manual fix in the UI) always wins
-                # over auto-lookup, even if the title/artist also changed.
-                song["cover"] = str(fields["cover"] or "").strip()
-            elif retitled or not song.get("cover"):
-                song["cover"] = _fetch_cover(song["title"], song["artist"])
-            _save(songs)
             return song
     raise KeyError(song_id)
+
+
+def cover_for_update(song_id: str, fields: dict) -> list[tuple[str, str]]:
+    """What update_song() needs find_covers() for, if anything."""
+    song = _get_song(list_songs(), song_id)
+    return [(song["title"], song["artist"])] if _set_fields(song, fields) else []
+
+
+def update_song(song_id: str, fields: dict, covers: dict) -> dict:
+    songs = list_songs()
+    song = _get_song(songs, song_id)
+    if _set_fields(song, fields):
+        song["cover"] = covers.get((song["title"], song["artist"]), "")
+    _save(songs)
+    return song
 
 
 def delete_song(song_id: str) -> None:
@@ -125,17 +164,13 @@ def delete_song(song_id: str) -> None:
     _save(remaining)
 
 
-def merge_from_setlist(setlist_songs: list[dict]) -> list[tuple[int, str]]:
-    """Overwrite/create repertoire entries from a gig's setlist rows, in one
-    save. Returns (row_index, new_song_id) for rows that became brand-new
-    entries, so the caller can link them back. Keys from lead sheets are
-    the caller's to sync afterwards."""
-    if not setlist_songs:
-        return []
-
-    songs = list_songs()
+def _merge(songs: list[dict], setlist_songs: list[dict]) -> tuple[list[tuple[int, str]], list[dict]]:
+    """Overwrite/create entries in `songs` from setlist rows. Returns
+    (row_index, new_song_id) for the brand-new ones, and the entries whose
+    cover should be looked up."""
     by_id = {song["id"]: song for song in songs}
     created: list[tuple[int, str]] = []
+    coverless: list[dict] = []
 
     for idx, row in enumerate(setlist_songs):
         if not str(row.get("title") or "").strip():
@@ -150,8 +185,27 @@ def merge_from_setlist(setlist_songs: list[dict]) -> list[tuple[int, str]]:
         for field in FIELDS:
             target[field] = clean_field(field, row.get(field))
         if target["title"] != prev_title or target["artist"] != prev_artist or not target.get("cover"):
-            target["cover"] = _fetch_cover(target["title"], target["artist"])
+            coverless.append(target)
+    return created, coverless
 
+
+def covers_for_merge(setlist_songs: list[dict]) -> list[tuple[str, str]]:
+    """What merge_from_setlist() needs find_covers() for."""
+    _, coverless = _merge(list_songs(), setlist_songs)
+    return [(song["title"], song["artist"]) for song in coverless]
+
+
+def merge_from_setlist(setlist_songs: list[dict], covers: dict) -> list[tuple[int, str]]:
+    """Overwrite/create repertoire entries from a gig's setlist rows, in one
+    save. Returns (row_index, new_song_id) for rows that became brand-new
+    entries, so the caller can link them back. Keys from lead sheets are
+    the caller's to sync afterwards."""
+    if not setlist_songs:
+        return []
+    songs = list_songs()
+    created, coverless = _merge(songs, setlist_songs)
+    for song in coverless:
+        song["cover"] = covers.get((song["title"], song["artist"]), "")
     _save(songs)
     return created
 

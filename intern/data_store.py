@@ -16,6 +16,7 @@ excludes data/ (.dockerignore), so production never seeds from the image.
 """
 
 import json
+import marshal
 import os
 import shutil
 import tempfile
@@ -39,11 +40,46 @@ def _seed_if_empty() -> None:
 _seed_if_empty()
 
 
+# Every page reads most of the data (each lead sheet and lyrics file, some of
+# them several times), so what's parsed is kept in memory: {path: (the
+# file's stamp, its content)}. The stamp is checked on every read, so a file
+# changed on the disk by something else (a restore, an rsync) is still read
+# again. The content is kept marshalled, because callers change what they
+# get: each read has to be a copy of its own, and unmarshalling is the
+# quickest way to make one.
+_parsed: dict[Path, tuple[tuple, bytes]] = {}
+
+
+def _file_stamp(st: os.stat_result) -> tuple:
+    return st.st_mtime_ns, st.st_size, st.st_ino
+
+
 def load_json(relative_path: str, default=None):
+    """The file's content (the caller's own copy), or `default` when there's
+    no such file."""
     path = DATA_DIR / relative_path
-    if not path.exists():
+    try:
+        now = _file_stamp(path.stat())
+    except (FileNotFoundError, ValueError):  # ValueError: a name no file can have
         return default
-    return json.loads(path.read_text(encoding="utf-8"))
+    kept = _parsed.get(path)
+    if kept is None or kept[0] != now:
+        kept = (now, marshal.dumps(json.loads(path.read_text(encoding="utf-8"))))
+        _parsed[path] = kept
+    return marshal.loads(kept[1])
+
+
+def stamp(relative_path: str) -> tuple:
+    """Changes whenever the file does, or any of the .json files in it when
+    it's a folder. For telling whether anything happened since last time."""
+    path = DATA_DIR / relative_path
+    try:
+        if not path.is_dir():
+            return _file_stamp(path.stat())
+        with os.scandir(path) as entries:
+            return tuple(sorted((e.name, *_file_stamp(e.stat())) for e in entries if e.name.endswith(".json")))
+    except FileNotFoundError:
+        return ()
 
 
 def _atomic_write(path: Path, data: bytes) -> None:
@@ -56,6 +92,7 @@ def _atomic_write(path: Path, data: bytes) -> None:
             with os.fdopen(fd, "wb") as f:
                 f.write(data)
             os.replace(tmp, path)
+            _parsed.pop(path, None)
         except BaseException:
             Path(tmp).unlink(missing_ok=True)
             raise

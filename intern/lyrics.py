@@ -154,4 +154,4 @@ def new_song_links() -> dict[str, dict]:
 
 
 def auto_link() -> None:
-    song_links.auto_link(list_lyrics(), _save)
+    song_links.when_changed(LYRICS_DIR, lambda: song_links.auto_link(list_lyrics(), _save))

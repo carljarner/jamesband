@@ -144,15 +144,16 @@ def delete_gig(gig_id: str) -> None:
     _save(remaining)
 
 
-def add_to_repertoire(gig_id: str) -> dict:
+def add_to_repertoire(gig_id: str, covers: dict) -> dict:
     """Put the gig's setlist into the repertoire: rows of repertoire songs
-    update them, new songs join it and are linked back to their rows."""
+    update them, new songs join it and are linked back to their rows.
+    `covers` comes from repertoire.find_covers()."""
     gigs = list_gigs()
     target = next((g for g in gigs if g["id"] == gig_id), None)
     if target is None:
         raise KeyError(gig_id)
 
-    created = repertoire.merge_from_setlist(target["songs"])
+    created = repertoire.merge_from_setlist(target["songs"], covers)
     if created:
         new_ids = {}
         for row_index, new_id in created:
