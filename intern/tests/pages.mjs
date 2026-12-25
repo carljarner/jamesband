@@ -29,6 +29,19 @@ for (const [path, ran] of pages) {
   t.check(`${path} loads and its script runs`, (await b.ev(ran)) === true);
 }
 
+// Covers show at the size they're drawn, but the row keeps the full address:
+// it's what a save sends back.
+await b.go('/repertoire');
+const covers = await b.ev(`[...document.querySelectorAll('#repertoire-body tr')].map(row =>
+  ({ shown: row.querySelector('.cover-preview').getAttribute('src'), kept: row.querySelector('.cover-url').value }))
+  .filter(c => /\\.mzstatic\\.com\\/.*\\/\\d+x\\d+b[bf]\\./.test(c.kept))`);
+if (covers.length) {
+  t.check('covers from iTunes are loaded small', covers.every(c => /\/88x88b[bf]\.\w+$/.test(c.shown)), covers[0]);
+  t.check('the stored cover address is the full one', covers.every(c => !c.kept.includes('/88x88')), covers[0]);
+} else {
+  t.skip('small covers (no covers from iTunes in the data)');
+}
+
 // The library search hides what doesn't match, and shows it all again.
 for (const path of ['/leadsheets', '/lyrics']) {
   await b.go(path);

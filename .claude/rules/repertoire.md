@@ -18,8 +18,14 @@ paths:
   title, artist and cover only. That's what jamesband.dk lists. Never add
   another field to it.
 - **Cover art** comes from the iTunes Search API (`_fetch_cover`, country DK,
-  600×600), looked up when a song is added or retitled; best effort, never
-  blocks a save. A cover sent explicitly wins.
+  600×600), looked up when a song is added or retitled; best effort. A cover
+  sent explicitly wins. The routes look covers up first, in a thread
+  (`cover_for_update` / `covers_for_merge` say whose, `find_covers` asks),
+  and then change and save the repertoire in one go.
+- **Covers are shown at 88 px** (`smallcover` in `web.py`, `smallCover` in
+  `repertoire.js` and `public/script.js`; keep them alike). Only the address
+  in the `<img>` changes: the row's hidden `.cover-url` keeps the stored one,
+  which is what a save sends back.
 - **Keys** (`keys.py`, mirrored in `static/js/keys.js`; keep both in step):
   a song's key is `""` or one of 24 fixed spellings (`MAJOR_KEYS` /
   `MINOR_KEYS`: Db, F#, Bb, C#m, …). `read_key` reads free text ("F#

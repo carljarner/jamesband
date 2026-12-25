@@ -19,11 +19,13 @@ in git:
   cover only; rebuilt whenever the repertoire changes)
 - `https://intern.jamesband.dk/public/images/{dsbs_1.jpg, video-bg.png, koncept-bg.png, kontakt-bg.png}`
   (picked on the intern **Gallery** page for Forside, Video, Koncept and
-  Kontakt)
+  Kontakt; sent as smaller WebP copies the app makes, the originals stay on
+  the server)
 - `https://intern.jamesband.dk/public/video.json` and
   `https://intern.jamesband.dk/public/video/<file>`: the clip the Video
   section plays (picked as **Video clip** on the Gallery page; without one
-  the section shows its placeholder). Videos can be up to 500MB.
+  the section shows its placeholder). Videos can be up to 500MB, but every
+  visitor who plays it downloads it, so a smaller file starts sooner.
 
 The gig calendar is public too: `https://intern.jamesband.dk/gigs.ics`
 (the calendar button on the Gigs page shows it). Calendar apps can't log in,
@@ -129,15 +131,17 @@ also need `LEADSHEETS_API_TOKEN`.
 The public page fetches its data from the live intern app, so you can open
 `public/index.html` directly.
 
-### Browser tests
+### Tests
 
 `intern/tests/run.sh` starts the app on a temporary copy of `intern/data`
 (so your copy is never changed) and a headless Chrome, and checks every
 modal, every page, view only logins, and saving (including failed saves
-and lead sheet keys). It needs Node 22+ and Google Chrome.
+and lead sheet keys), plus what only shows on the server (cover lookups,
+files changed on the disk, the small copies of photos). It needs Node 22+
+and Google Chrome.
 
 ```bash
-intern/tests/run.sh                # modals, pages and saves
+intern/tests/run.sh                # server, modals, pages and saves
 intern/tests/run.sh saves          # just one
 intern/tests/run.sh styles main    # every element's computed style vs. main
 ```

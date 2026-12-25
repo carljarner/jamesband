@@ -36,7 +36,10 @@ paths:
   Don't collapse absent and null: it would re-link sheets Carl unlinked.
 - **`auto_link()` runs on every route that shows or changes sheets** (and
   the repertoire, gig pages and PDFs), then `sync_song_keys()` pushes each
-  sheet's key into the repertoire and every gig. Title matching: exact
+  sheet's key into the repertoire and every gig. It skips the work when the
+  sheets (or lyrics), the repertoire, the gigs and the date are the same as
+  last time (`song_links.when_changed`): if linking ever depends on
+  something else, add it there. Title matching: exact
   (folded) first, else containment only when unambiguous both ways.
 - **The Lead sheets and Lyrics pages share one template**
   (`_library_sections.html`, from `song_links.library_sections`): upcoming
@@ -48,5 +51,8 @@ paths:
   `1490fcb` ("Bring the lead sheet drawing up to date with leadsheets.dk").
   When leadsheets.dk's drawing changes, port the change; keep constants such
   as `PAGE_W`, `PAGE_TOP_PAD` identical, or saved sheets draw differently.
+  Its own here: the fonts as WOFF2, fetched for the share PDF on phones only,
+  and a second draw once the music fonts are in (section boxes are measured
+  from their text).
 - The sheet page's Song picker (`song_choices`) connects a sheet by hand
   (`POST /leadsheets/{id}/link` with `{repertoire_id}`, `{new_song}` or `{}`).

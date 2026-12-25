@@ -23,7 +23,7 @@ leadsheets.dk) is in `../CLAUDE.md`.
   quietly. Check for known holes with
   `uvx pip-audit -r intern/requirements.txt`; after an update, the tests
   plus comparing the lyrics PDF before and after are the check.
-- **Browser tests:** `intern/tests/run.sh` (modals, pages, saves; `styles
+- **Tests:** `intern/tests/run.sh` (server, modals, pages, saves; `styles
   <rev>` for changes that shouldn't look different). Run them after any
   change to the app (`/verify`).
 - No linter.
@@ -51,11 +51,23 @@ leadsheets.dk) is in `../CLAUDE.md`.
   a template through `web.page()`; everything else answers a page's `fetch`
   with JSON, 204, or a 4xx with a short plain-text message the page shows
   as is (write it for a person). Only the login posts a form.
-- **Writes go through `data_store`** (`save_json`, `save_bytes`,
-  `save_stream`: atomic temp file + rename). Data is passed to pages as
-  `{{ value|tojson }}`.
-- **Static URLs carry `?v={{ static_version }}`** (cached for a year, the
-  hash of `static/` changes on deploy).
+- **Reads and writes go through `data_store`** (`load_json`; `save_json`,
+  `save_bytes`, `save_stream`: atomic temp file + rename). `load_json` keeps
+  what it parsed in memory and checks the file's time and size on every
+  read, so a file changed on the disk is noticed; each caller gets a copy of
+  its own. Data is passed to pages as `{{ value|tojson }}`.
+- **Read, change and save without an `await` in between.** Routes run on one
+  event loop, and that is what keeps two changes at once from losing one.
+  Anything slow (a cover lookup, a PDF, a photo) goes in a thread
+  (`run_in_threadpool`) before or after, never around it.
+- **Static files are linked with `{{ static('js/ui.js') }}`** (cached for a
+  year; the address has the file's own hash in it, so a deploy only makes
+  browsers fetch what changed). Web fonts (`.woff2`) are cached for good
+  without one: a changed font gets a new file name.
+- **Pages are fetched ahead on hover** (`base.html`'s speculation rules:
+  tabs, cards, back links). `require_login` sends `Clear-Site-Data:
+  "prefetchCache"` with every change, or the browser would show the page from
+  before it. Another reason a GET must never change data.
 - **Songs are matched by title** in many places: `keys.fold()` (trimmed,
   case folded) is the one comparison. Use it, not `.lower()`.
 - UI text is English; dates are shown Danish-style ("5. sep. 2026", the
@@ -73,7 +85,7 @@ leadsheets.dk) is in `../CLAUDE.md`.
 | Repertoire, keys and singer transpositions | `repertoire.py`, `keys.py`, `routes/repertoire.py`, `templates/repertoire.html`, `static/js/repertoire.js`, `keys.js` | `repertoire.md` |
 | Lead sheets (copies from leadsheets.dk), connecting docs to songs | `leadsheets.py`, `leadsheets_remote.py`, `song_links.py`, `routes/leadsheets.py`, `templates/leadsheets.html`, `leadsheet_view.html`, `_leadsheet_view.html`, `_library_sections.html`, `static/js/leadsheets.js`, `leadsheet-view.js`, `library-search.js` | `leadsheets.md` |
 | Lyrics: editor, Google Doc import | `lyrics.py`, `lyrics_import.py`, `google_docs.py`, `routes/lyrics.py`, `templates/lyrics*.html`, `static/js/lyrics*.js` | `lyrics.md` |
-| Gallery, the public site and its endpoints | `gallery.py`, `routes/gallery.py`, `routes/public.py`, `templates/gallery.html`, `static/js/gallery.js`, `public/**` | `gallery-public.md` |
+| Gallery, the public site and its endpoints | `gallery.py`, `image_copies.py`, `routes/gallery.py`, `routes/public.py`, `templates/gallery.html`, `static/js/gallery.js`, `public/**` | `gallery-public.md` |
 | Logins, middleware, shared page helpers | `app.py`, `routes/auth.py`, `web.py`, `data_store.py`, `templates/base.html`, `static/js/ui.js` | this file |
 
 (Paths without a folder are under `intern/`.)
@@ -86,10 +98,11 @@ leadsheets.dk) is in `../CLAUDE.md`.
 - Data: `/srv/jamesband/data` on web-1, mounted at `/data` (`DATA_DIR`):
   `repertoire/songs.json`, `setlists/setlists.json` (the gigs, named from
   when the page was Setlists), `leadsheets/<id>.json`, `lyrics/<id>.json`,
-  `lyrics_import.json`, `gallery/` (`index.json`, `media/`, `videos/`,
-  `public_video.json`) and `public/` (what the public site loads:
-  `repertoire.json`, `images/`). `gallery/videos/` is left out of the backup
-  on purpose.
+  `lyrics_import.json`, `gallery/` (`index.json`, `media/`, `thumbs/`,
+  `videos/`, `public_video.json`) and `public/` (what the public site loads:
+  `repertoire.json`, `images/`). The `.webp` files in `gallery/thumbs/` and
+  `public/images/` are small copies the app makes itself. `gallery/videos/`
+  is left out of the backup on purpose.
 - `data_store` seeds an empty `DATA_DIR` from `intern/data` once if it
   exists; the Docker image leaves `data/` out, so production never seeds.
 - Env vars: `INTERN_PASSWORD`, `INTERN_GUEST_PASSWORD` (optional, view

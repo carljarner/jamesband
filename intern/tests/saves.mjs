@@ -38,6 +38,20 @@ t.check('the gig keeps every field, the last one saved on leaving', kept === 'Au
 const created = await b.ev(`fetch('/gigs').then(r => r.text()).then(html => (html.match(/Autosave test/g) || []).length)`);
 t.check('the gig was created only once', created === 1, created);
 
+// A page the browser fetched when the mouse was over its tab, before an
+// edit, isn't shown after it.
+await b.go(gigPath);
+const tab = await b.ev(`(() => { const r = document.querySelector('.page-tabs__tab[href="/gigs"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...tab });
+await sleep(900);
+await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 700, y: 600 });
+await b.ev(`document.querySelector('input[name=venue]').select()`);
+await b.type('Autosave test renamed');
+await sleep(1000);
+await b.ev(`document.querySelector('.page-tabs__tab[href="/gigs"]').click()`);
+await sleep(1000);
+t.check('a tab fetched before an edit shows the edit', (await b.ev(`location.pathname === '/gigs' && document.body.innerHTML.includes('Autosave test renamed')`)) === true);
+
 // ── Setlist editor: adding a song and changing its singer both save.
 await b.go(`${gigPath}/setlist`);
 await b.ev(`document.querySelector('#repertoire-list .pick-list__choice').click()`);
@@ -235,6 +249,8 @@ const photosBefore = await b.ev(`document.querySelectorAll('.gallery-item').leng
 await upload(png);
 await sleep(2500);
 t.check('a photo uploads and shows up', (await b.ev(`document.querySelectorAll('.gallery-item').length`)) === photosBefore + 1);
+t.check('and its small copy loads', (await b.ev(`[...document.querySelectorAll('.gallery-item img')].every(i => i.src.includes('/gallery/thumb/')) &&
+  Promise.all([...document.querySelectorAll('.gallery-item img')].map(i => { i.loading = 'eager'; return i.decode(); })).then(() => true, () => false)`)) === true);
 await upload(txt);
 await sleep(1500);
 const refusedText = await b.ev(`(document.querySelector('.toast.toast--error:not([hidden])') || {}).textContent || ''`);

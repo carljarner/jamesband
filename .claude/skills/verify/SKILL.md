@@ -8,7 +8,7 @@ description: How to run and verify the James Band intern app and public page loc
 ## 1. Run the browser tests (always, after any change to `intern/`)
 
 ```bash
-intern/tests/run.sh                 # modals, pages and saves (from anywhere)
+intern/tests/run.sh                 # server, modals, pages and saves (from anywhere)
 intern/tests/run.sh saves           # one suite
 intern/tests/run.sh styles main     # computed style of every element vs. main
 ```
@@ -26,7 +26,10 @@ intern/tests/run.sh styles main     # computed style of every element vs. main
   change how anything looks.
 - When a change adds behaviour the suites don't cover, add a check to the
   matching `intern/tests/*.mjs` (helpers in `lib.mjs`: `openBrowser`, login,
-  PASS/FAIL).
+  PASS/FAIL), or to `server.py` for what a browser can't see (it runs the
+  app itself, with a slow stand-in for the cover lookup).
+- Suites can run side by side on their own ports:
+  `PORT=10081 DEBUG_PORT=9341 intern/tests/run.sh saves &`.
 
 ## 2. Check by hand what the tests don't reach
 
@@ -40,7 +43,9 @@ Drive it with Playwright (in the npx cache, not global):
 
 ```js
 const pw = require('/Users/carljarner/.npm/_npx/361ceb562f3b3235/node_modules/playwright');
-const browser = await pw.chromium.launch();
+// Chrome itself: Playwright's own headless browser stops drawing after the
+// app's first page change (the cross-fade between pages).
+const browser = await pw.chromium.launch({ channel: 'chrome' });
 const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
 // phone: browser.newContext({ ...pw.devices['iPhone SE'] }); iPad: pw.devices['iPad (gen 7)']
 const page = await ctx.newPage();
@@ -67,4 +72,8 @@ the local copy, but copy it down again if a test leaves a mess).
   `LEADSHEETS_API_URL=http://127.0.0.1:10001 LEADSHEETS_API_TOKEN=t`.
 - **The public page**: open `public/index.html` directly. It loads the
   *live* intern app's data, so a change to `/public/...` endpoints only shows
-  there after deploying; check those endpoints locally with `curl`.
+  there after deploying; check those endpoints locally with `curl`
+  (`-H 'Accept: image/webp'` for the backgrounds).
+- **Safari's engine** (WebKit) differs for the PDFs and the public page's
+  video: `require('playwright-core').webkit` from the npx cache, if its
+  browser is installed.

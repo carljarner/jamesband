@@ -16,7 +16,9 @@ paths:
   order, which sheet each row uses (`song_links.row_finder`) and how far to
   transpose it; `/gigs/{id}/leadsheets` renders that plan, draws each page
   and builds the PDF. The gig page runs it in a hidden frame and gets the
-  PDF back.
+  PDF back. Pages are drawn one at a time on the one sheet there is, but up
+  to `JPEGS_AT_ONCE` of them are turned into JPEGs at the same time
+  (`jpegPages`), since outside Chromium each waits 150 ms for its fonts.
 - **Modes** (`LEADSHEET_MODES`): `original` (every sheet as written),
   `transposed` (in the key it's played: song key + singer's offset),
   `setlist` (transposed, with the setlist page and "Set 1", "Set 2" pages
