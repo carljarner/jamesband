@@ -42,14 +42,14 @@ async def repertoire_update(song_id: str, request: Request):
         body = await request.json()
         wanted = repertoire.cover_for_update(song_id, body)
         covers = await run_in_threadpool(repertoire.find_covers, wanted) if wanted else {}
-        repertoire.update_song(song_id, body, covers)
+        song = repertoire.update_song(song_id, body, covers)
     except KeyError:
         raise HTTPException(status_code=404)
     except (ValueError, TypeError) as exc:
         return Response(content=str(exc), status_code=400)
     # A song with a lead sheet keeps the sheet's key, whatever was sent.
     leadsheets.sync_song_keys()
-    return Response(status_code=204)
+    return {"cover": song.get("cover", "")}  # which may just have been looked up
 
 
 @router.post("/repertoire/{song_id}/delete")

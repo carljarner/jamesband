@@ -74,6 +74,37 @@ await b.go('/repertoire');
 const year = await b.ev(`document.querySelector('#repertoire-body tr[data-id="${songId}"] input[data-field=year]').value`);
 t.check('the repertoire keeps the edit', year === '1999', year);
 
+// ── Repertoire: a new song keeps what's typed while it's being added, and the
+// cover the server finds for it. The server is played by the page here, a slow
+// one, so no covers are looked up for real.
+await b.go('/repertoire');
+await b.ev(`{
+  window.sent = [];
+  const cover = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+  const real = window.fetch;
+  window.fetch = async (url, opts = {}) => {
+    if (!/^\\/repertoire(\\/newsong1)?$/.test(url) || opts.method !== 'POST') return real(url, opts);
+    const fields = JSON.parse(opts.body);
+    window.sent.push(fields);
+    await new Promise(r => setTimeout(r, 400));
+    const answer = url === '/repertoire' ? { ...fields, id: 'newsong1', cover, key_from_sheet: false } : { cover };
+    return new Response(JSON.stringify(answer), { headers: { 'Content-Type': 'application/json' } });
+  };
+  document.getElementById('add-song').click();
+}`);
+await b.type('A new song');
+await b.ev(`document.activeElement.closest('tr').querySelector('input[data-field=artist]').focus()`);
+await b.type('Qui');
+await sleep(600);
+await b.type('ck');
+await sleep(1300);
+const newSong = await b.ev(`{
+  const row = document.querySelector('#repertoire-body tr[data-id=newsong1]');
+  ({ sent: sent.length, last: sent[sent.length - 1], shown: !row.querySelector('.cover-preview').hidden, status: document.getElementById('save-status').textContent });
+}`);
+t.check('a new song keeps what is typed while it is being added', newSong.last.artist === 'Quick' && newSong.status === 'Saved', newSong);
+t.check('a new song shows the cover the server found, and never sends it back', newSong.shown && newSong.sent > 1 && !('cover' in newSong.last), newSong);
+
 // ── Lyrics: new lyrics are created by the first change, nothing before.
 const missingLinks = () => b.ev(`fetch('/lyrics').then(r => r.text()).then(html => [...html.matchAll(/\\/lyrics\\/new\\?song=([^"&]+)/g)].map(m => m[1]))`);
 const missing = await missingLinks();

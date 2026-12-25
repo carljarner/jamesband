@@ -22,6 +22,11 @@ paths:
   sent explicitly wins. The routes look covers up first, in a thread
   (`cover_for_update` / `covers_for_merge` say whose, `find_covers` asks),
   and then change and save the repertoire in one go.
+- **The page sends the whole row, cover included**, so an existing song's
+  cover only changes by hand. A song added on the page is the exception: the
+  cover found for it (`data-found-cover`) is left out, so the server looks
+  again when the artist is typed after the title. `POST /repertoire/{id}`
+  answers with the song's cover for that.
 - **Covers are shown at 88 px** (`smallcover` in `web.py`, `smallCover` in
   `repertoire.js` and `public/script.js`; keep them alike). Only the address
   in the `<img>` changes: the row's hidden `.cover-url` keeps the stored one,

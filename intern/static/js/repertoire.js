@@ -72,7 +72,22 @@ function currentFields(row) {
     const input = row.querySelector(`[data-field="${f}"]`);
     fields[f] = input ? input.value : '';
   });
+  // A song added on this page: the cover the server found for it isn't sent
+  // back. Sent covers count as picked by hand, and this one was looked up by
+  // title alone if the artist was typed afterwards. Left out, the server
+  // looks again when the title or artist changes.
+  if (fields.cover === row.dataset.foundCover) delete fields.cover;
   return fields;
+}
+
+// Show the cover the server found for a song added on this page, unless one
+// was picked by hand in the meantime.
+function showFoundCover(row, cover) {
+  const input = row.querySelector('.cover-url');
+  if (input.value !== (row.dataset.foundCover || '')) return;
+  row.dataset.foundCover = cover;
+  input.value = cover;
+  updateCoverPreview(input);
 }
 
 // What each row holds on the server, so its saver only sends real changes.
@@ -195,8 +210,7 @@ document.getElementById('add-song').addEventListener('click', () => {
       tr.remove();
       return;
     }
-    const fields = {};
-    ROW_FIELDS.forEach(f => { fields[f] = tr.querySelector(`[data-field="${f}"]`).value; });
+    const fields = currentFields(tr);
     const resp = await fetch('/repertoire', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -209,15 +223,23 @@ document.getElementById('add-song').addEventListener('click', () => {
     }
     const song = await resp.json();
     tr.dataset.id = song.id;
+    showFoundCover(tr, song.cover);
     if (song.key_from_sheet) {
       const keySelect = tr.querySelector('[data-field="key"]');
-      keySelect.value = song.key;
+      fields.key = keySelect.value = song.key;
       lockKey(keySelect);
       refreshOffsetLabels(tr);
     }
-    setBaseline(tr);
+    // What the server has, which is not the whole row if more was typed
+    // while the song was being added.
+    const typed = currentFields(tr);
+    tr.dataset.baseline = JSON.stringify(Object.fromEntries(Object.keys(typed).map(f => [f, fields[f]])));
+    // Sorting moves the row, which takes the cursor out of its field.
+    const field = document.activeElement;
     applySort();
+    if (tr.contains(field)) field.focus();
     updateCount();
+    saverFor(tr).save(); // does nothing if nothing more was typed
   }
 
   titleInput.addEventListener('keydown', e => {
@@ -319,7 +341,10 @@ function saverFor(row) {
       send: (body, { keepalive }) => fetch(`/repertoire/${row.dataset.id}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive,
       }),
-      saved: (resp, body) => { row.dataset.baseline = body; },
+      saved: async (resp, body) => {
+        row.dataset.baseline = body;
+        if ('foundCover' in row.dataset) showFoundCover(row, (await resp.json()).cover);
+      },
       status: (text, isError) => {
         rowStates.set(row, isError ? text : text === 'Saved' ? 'saved' : 'saving');
         showRowStates();

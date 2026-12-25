@@ -117,6 +117,8 @@ band.post(f"{BASE}/repertoire/{target}", json={"title": "Renamed", "cover": "htt
 check("a cover sent along is kept, without a lookup",
       lookups == [] and song("Renamed")["cover"] == "https://mine.example/x.jpg", [lookups, song("Renamed")])
 band.post(f"{BASE}/repertoire/{target}", json={"title": "Renamed again"})
+check("a title or artist sent without a cover answers with the new one",
+      band.post(f"{BASE}/repertoire/{target}", json={"artist": "Someone"}).json() == {"cover": "https://covers.example/Renamed again.jpg"})
 check("a new title gets a new cover", song("Renamed again")["cover"] == "https://covers.example/Renamed again.jpg")
 missing = band.post(f"{BASE}/repertoire/nothere", json={"title": "x"}).status_code
 check("changing a song that isn't there is a 404", missing == 404, missing)
