@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block extra_style %}{% include "_music_fonts.html" %}{% endblock %}
 {% block title %}Lead sheets &middot; {{ gig.venue or gig.date|dadate }}{% endblock %}
 {% block content %}
 <p><a class="back" href="/gigs/{{ gig.id }}">&larr; {{ gig.venue or "Untitled gig" }} &middot; {{ gig.date|dadate }}</a></p>
@@ -38,6 +39,6 @@
   const initialSheet = plan.pages.length ? plan.pages[0].sheet : { title: '', elements: [] };
   const leadsheetId = '';
 </script>
-<script src="/static/js/leadsheet-view.js?v={{ static_version }}"></script>
-<script src="/static/js/leadsheets-bundle.js?v={{ static_version }}"></script>
+<script src="{{ static('js/leadsheet-view.js') }}"></script>
+<script src="{{ static('js/leadsheets-bundle.js') }}"></script>
 {% endblock %}

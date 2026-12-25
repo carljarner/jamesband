@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block extra_style %}{% include "_music_fonts.html" %}{% endblock %}
 {% block title %}Live &middot; {{ gig.venue or gig.date|dadate }}{% endblock %}
 {% block topbar %}{% endblock %}
 {% block page_nav %}{% endblock %}
@@ -49,7 +50,7 @@
   const initialSheet = plan.pages.length ? plan.pages[0].sheet : { title: '', elements: [] };
   const leadsheetId = '';
 </script>
-<script src="/static/js/leadsheet-view.js?v={{ static_version }}"></script>
-<script src="/static/js/lyrics-render.js?v={{ static_version }}"></script>
-<script src="/static/js/gig-live.js?v={{ static_version }}"></script>
+<script src="{{ static('js/leadsheet-view.js') }}"></script>
+<script src="{{ static('js/lyrics-render.js') }}"></script>
+<script src="{{ static('js/gig-live.js') }}"></script>
 {% endblock %}

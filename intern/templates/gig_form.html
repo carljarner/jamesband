@@ -171,5 +171,5 @@
 <script>
   const GIG_ID = {{ (gig.id if gig else none) | tojson }};
 </script>
-<script src="/static/js/gig-form.js?v={{ static_version }}"></script>
+<script src="{{ static('js/gig-form.js') }}"></script>
 {% endblock %}

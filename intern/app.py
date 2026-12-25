@@ -17,12 +17,14 @@ SESSION_SECRET = os.environ["SESSION_SECRET"]
 
 
 class VersionedStaticFiles(StaticFiles):
-    """Versioned requests (?v=...) are cached for good; the URL changes on
-    the next deploy. Unversioned ones keep the default revalidation."""
+    """Versioned requests (?v=..., web.static_url) are cached for good; the
+    URL changes when a deploy changes the file. So are the web fonts, which
+    the stylesheet loads without a version: a changed font gets a new file
+    name. Anything else keeps the default revalidation."""
 
     async def get_response(self, path, scope):
         response = await super().get_response(path, scope)
-        if b"v=" in scope.get("query_string", b""):
+        if b"v=" in scope.get("query_string", b"") or path.endswith(".woff2"):
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         return response
 
@@ -54,7 +56,12 @@ async def require_login(request: Request, call_next):
             return RedirectResponse("/" + parts[0])
         if len(parts) == 3 and parts[0] == "gigs" and parts[2] == "setlist":
             return RedirectResponse(f"/gigs/{parts[1]}")
-    return await call_next(request)
+    response = await call_next(request)
+    if request.method not in ("GET", "HEAD"):
+        # A page the browser fetched ahead (base.html's speculation rules) is
+        # from before this change, and would be shown without it.
+        response.headers["Clear-Site-Data"] = '"prefetchCache"'
+    return response
 
 
 # Added after the decorator-based middleware above so it ends up outermost in

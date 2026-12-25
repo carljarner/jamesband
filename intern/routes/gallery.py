@@ -10,12 +10,19 @@ from web import page, ranged_file_response
 
 router = APIRouter()
 
+# For addresses that always give the same photo (a photo's id is never
+# reused, a background's address has its version in it).
+KEEP = {"Cache-Control": "private, max-age=31536000, immutable"}
+
 
 @router.get("/gallery", response_class=HTMLResponse)
 async def gallery_page(request: Request):
     return page(request, "gallery.html", {
         "items": gallery.list_items(),
-        "background_slots": [{"key": key, **slot} for key, slot in gallery.BACKGROUND_SLOTS.items()],
+        "background_slots": [
+            {"key": key, "version": gallery.background_version(key), **slot}
+            for key, slot in gallery.BACKGROUND_SLOTS.items()
+        ],
         "public_video": gallery.public_video(),
     })
 
@@ -32,18 +39,18 @@ async def gallery_upload(photo: UploadFile = File(...)):
 @router.get("/gallery/background/{slot}")
 async def gallery_background(slot: str):
     try:
-        path = gallery.background_path(slot)
+        path = await run_in_threadpool(gallery.small_background, slot)
     except gallery.GalleryError:
         raise HTTPException(status_code=404)
-    if not path.exists():
+    if not path:
         raise HTTPException(status_code=404)
-    return FileResponse(path)
+    return FileResponse(path, headers=KEEP)
 
 
 @router.post("/gallery/background/{slot}")
 async def gallery_set_background(slot: str, item_id: str = Form(...)):
     try:
-        return gallery.set_background(slot, item_id)
+        return await run_in_threadpool(gallery.set_background, slot, item_id)
     except gallery.GalleryError as exc:
         return Response(content=str(exc), status_code=400)
 
@@ -70,6 +77,14 @@ async def gallery_delete(item_id: str):
     except gallery.GalleryError:
         raise HTTPException(status_code=404)
     return Response(status_code=204)
+
+
+@router.get("/gallery/thumb/{item_id}")
+async def gallery_thumb(item_id: str):
+    path = await run_in_threadpool(gallery.thumb_path, item_id)
+    if not path:
+        raise HTTPException(status_code=404)
+    return FileResponse(path, headers=KEEP)
 
 
 @router.get("/gallery/media/{item_id}")

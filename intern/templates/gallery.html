@@ -15,7 +15,7 @@
       <div class="gallery-grid">
         {% for item in photos %}
         <div class="gallery-item" data-id="{{ item.id }}" data-kind="image">
-          <img src="/gallery/media/{{ item.id }}" alt="" />
+          <img src="/gallery/thumb/{{ item.id }}" alt="" loading="lazy" />
           <button type="button" class="gallery-delete band-only" title="Delete" aria-label="Delete">&times;</button>
         </div>
         {% endfor %}
@@ -38,7 +38,7 @@
         <div class="preview-column">
           {% for slot in background_slots %}
           <button type="button" class="preview-slot" data-slot="{{ slot.key }}">
-            <img src="/gallery/background/{{ slot.key }}?v={{ loop.index }}" alt="" />
+            <img src="/gallery/background/{{ slot.key }}?v={{ slot.version }}" alt="" />
             <span class="preview-slot__label">{{ slot.label }}</span>
           </button>
           {% if slot.key == "video" %}
@@ -99,5 +99,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="/static/js/gallery.js?v={{ static_version }}"></script>
+<script src="{{ static('js/gallery.js') }}"></script>
 {% endblock %}

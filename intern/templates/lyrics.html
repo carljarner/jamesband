@@ -37,6 +37,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="/static/js/library-search.js?v={{ static_version }}"></script>
-<script src="/static/js/lyrics.js?v={{ static_version }}"></script>
+<script src="{{ static('js/library-search.js') }}"></script>
+<script src="{{ static('js/lyrics.js') }}"></script>
 {% endblock %}

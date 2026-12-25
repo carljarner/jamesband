@@ -38,23 +38,36 @@ def format_date_da(value: str) -> str:
     return f"{d.day}. {DA_MONTHS_ABBR[d.month - 1]} {d.year}"
 
 
-def _static_version() -> str:
-    """Short hash of everything under static/, so URLs like
-    /static/css/style.css?v=<hash> change whenever a deploy changes a file."""
-    digest = hashlib.sha1()
-    for path in sorted(Path("static").rglob("*")):
-        if path.is_file():
-            digest.update(str(path).encode())
-            digest.update(path.read_bytes())
-    return digest.hexdigest()[:10]
+_static_urls = {
+    path.relative_to("static").as_posix():
+        f"/{path.as_posix()}?v={hashlib.sha1(path.read_bytes()).hexdigest()[:10]}"
+    for path in Path("static").rglob("*") if path.is_file()
+}
+
+
+def static_url(name: str) -> str:
+    """The address of a file in static/, e.g. static('css/style.css') in a
+    template. It has a hash of the file in it, so browsers can keep the file
+    for good and still get a new one when a deploy changes it."""
+    return _static_urls[name]
+
+
+def small_cover(url: str) -> str:
+    """A cover from iTunes at the size pages show them (28px, on sharp
+    screens too) instead of the stored 600px. Covers from elsewhere stay as
+    they are. The same as smallCover() in repertoire.js and public/script.js."""
+    if not re.match(r"https://[^/]+\.mzstatic\.com/", url or ""):
+        return url or ""
+    return re.sub(r"/\d+x\d+(b[bf]\.[^/]*)$", r"/88x88\1", url)
 
 
 templates = Jinja2Templates(
     directory="templates",
     context_processors=[lambda request: {"read_only": is_read_only(request)}],
 )
-templates.env.globals["static_version"] = _static_version()
+templates.env.globals["static"] = static_url
 templates.env.filters["dadate"] = format_date_da
+templates.env.filters["smallcover"] = small_cover
 templates.env.filters["offsetlabel"] = keys.offset_label
 # Pages get their data as {{ value|tojson }}, safe inside <script>; keep
 # objects' keys in their own order.

@@ -79,7 +79,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="/static/js/keys.js?v={{ static_version }}"></script>
+<script src="{{ static('js/keys.js') }}"></script>
 <script>
   const repertoireSongs = {{ repertoire_songs|tojson }};
   const initialSongs = {{ gig.songs|tojson }};
@@ -89,5 +89,5 @@
   const lyricsIndex = {{ lyrics_index|tojson }};
   const sheetKeys = {{ sheet_keys|tojson }};
 </script>
-<script src="/static/js/setlist-editor.js?v={{ static_version }}"></script>
+<script src="{{ static('js/setlist-editor.js') }}"></script>
 {% endblock %}

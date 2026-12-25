@@ -5,6 +5,9 @@ exact file public/styles.css already points to (e.g. images/dsbs_1.jpg),
 so the public site needs no changes to pick it up. The public video is just
 a pointer to a gallery item (PUBLIC_VIDEO_PATH); the public site asks
 /public/video.json which file to play.
+
+Pages don't load the uploaded photos themselves but small WebP copies of
+them (image_copies.py).
 """
 
 import uuid
@@ -12,10 +15,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import data_store
+import image_copies
 
 INDEX_PATH = "gallery/index.json"
 PUBLIC_VIDEO_PATH = "gallery/public_video.json"
 MEDIA_DIR = "gallery/media"
+# Small copies for the Gallery page, sharp at the size it shows them.
+THUMB_DIR = "gallery/thumbs"
+THUMB_WIDTH = 800
+# The public site's backgrounds fill the screen, and a tall phone zooms in on
+# them to do so. Any narrower and they'd look soft.
+BACKGROUND_WIDTH = 2560
 # Videos get their own folder so the server's restic backup can leave them
 # out with one exclude (they're big, and the band keeps the originals).
 # The CACHEDIR.TAG in it also makes `restic --exclude-caches` skip it.
@@ -133,6 +143,11 @@ def delete_item(item_id: str) -> None:
     path = _file_path(removed)
     if path.exists():
         path.unlink()
+    _thumb_path(item_id).unlink(missing_ok=True)
+
+
+def _thumb_path(item_id: str) -> Path:
+    return data_store.DATA_DIR / THUMB_DIR / f"{item_id}.webp"
 
 
 def media_path(item_id: str):
@@ -143,10 +158,36 @@ def media_path(item_id: str):
     return None
 
 
+def thumb_path(item_id: str) -> Path | None:
+    """The photo's small copy. The first time it has to be made: call this
+    in a thread."""
+    item = next((i for i in list_items() if i["id"] == item_id and i["kind"] == "image"), None)
+    path = _file_path(item) if item else None
+    if not path or not path.exists():
+        return None
+    return image_copies.small_copy(path, _thumb_path(item_id), THUMB_WIDTH)
+
+
 def background_path(slot: str) -> Path:
     if slot not in BACKGROUND_SLOTS:
         raise GalleryError(f"Unknown background slot '{slot}'.")
     return data_store.PUBLIC_DIR / BACKGROUND_SLOTS[slot]["public_path"]
+
+
+def small_background(slot: str) -> Path | None:
+    """The WebP copy of a section's background, next to the original in
+    public/images, or None if the section has none. The first time it has
+    to be made: call this in a thread."""
+    path = background_path(slot)
+    if not path.exists():
+        return None
+    return image_copies.small_copy(path, path.with_suffix(".webp"), BACKGROUND_WIDTH)
+
+
+def background_version(slot: str) -> str:
+    """Changes with the photo, for the address the Gallery page loads it by."""
+    path = background_path(slot)
+    return str(path.stat().st_mtime_ns) if path.exists() else ""
 
 
 def set_background(slot: str, item_id: str) -> dict:
@@ -158,6 +199,7 @@ def set_background(slot: str, item_id: str) -> dict:
 
     src = _file_path(item)
     data_store.save_bytes(background_path(slot), src.read_bytes())
+    small_background(slot)  # so the first visitor doesn't have to wait for it
     return {"slot": slot, "item": item}
 
 

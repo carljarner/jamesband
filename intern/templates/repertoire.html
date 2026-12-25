@@ -33,7 +33,7 @@
       <tr data-id="{{ song.id }}">
         <td class="cover-cell">
           <button type="button" class="cover-edit" aria-label="Edit cover image"{% if read_only %} disabled{% endif %}>
-            <img class="cover-preview" src="{{ song.cover }}" alt="" {{ "hidden" if not song.cover else "" }} />
+            <img class="cover-preview" src="{{ song.cover|smallcover }}" alt="" loading="lazy" {{ "hidden" if not song.cover else "" }} />
             <span class="cover-preview-empty" {{ "hidden" if song.cover else "" }}>&#9834;</span>
           </button>
           <input type="hidden" class="cover-url" data-field="cover" value="{{ song.cover }}" />
@@ -80,6 +80,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="/static/js/keys.js?v={{ static_version }}"></script>
-<script src="/static/js/repertoire.js?v={{ static_version }}"></script>
+<script src="{{ static('js/keys.js') }}"></script>
+<script src="{{ static('js/repertoire.js') }}"></script>
 {% endblock %}

@@ -7,6 +7,7 @@ import json
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, Response
+from starlette.concurrency import run_in_threadpool
 
 import data_store
 import gallery
@@ -15,8 +16,8 @@ from web import ranged_file_response
 
 router = APIRouter()
 
-PUBLIC_IMAGE_NAMES = {
-    slot["public_path"].split("/")[-1] for slot in gallery.BACKGROUND_SLOTS.values()
+PUBLIC_IMAGE_SLOTS = {
+    slot["public_path"].split("/")[-1]: key for key, slot in gallery.BACKGROUND_SLOTS.items()
 }
 
 
@@ -33,11 +34,29 @@ async def public_repertoire():
 
 
 @router.get("/public/images/{name}")
-async def public_image(name: str):
-    path = data_store.PUBLIC_DIR / "images" / name
-    if name not in PUBLIC_IMAGE_NAMES or not path.exists():
+async def public_image(name: str, request: Request):
+    """A section's background: its small WebP copy, whatever the name says
+    (the public page's addresses stay the same), or the original for a
+    browser that doesn't ask for WebP.
+
+    A returning visitor gets the photo from their browser's cache at once,
+    while it checks for a new one: for a week after a photo is changed they
+    may see the old one, one last time."""
+    slot = PUBLIC_IMAGE_SLOTS.get(name)
+    path = gallery.background_path(slot) if slot else None
+    if not path or not path.exists():
         raise HTTPException(status_code=404)
-    return FileResponse(path, headers={"Cache-Control": "public, max-age=300"})
+    if "image/webp" in request.headers.get("accept", ""):
+        path = await run_in_threadpool(gallery.small_background, slot) or path
+    response = FileResponse(path, stat_result=path.stat(), headers={
+        "Cache-Control": "public, max-age=300, stale-while-revalidate=604800",
+        "Vary": "Accept",
+    })
+    # FileResponse doesn't answer "still the same" by itself.
+    if request.headers.get("if-none-match") == response.headers["etag"]:
+        kept = {name: response.headers[name] for name in ("etag", "cache-control", "vary")}
+        return Response(status_code=304, headers=kept)
+    return response
 
 
 @router.get("/public/video.json")

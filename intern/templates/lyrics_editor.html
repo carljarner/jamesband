@@ -89,7 +89,7 @@
   const initialDoc = {{ doc|tojson }};
   const songChoicesData = {{ song_choices|tojson }};
 </script>
-<script src="/static/js/keys.js?v={{ static_version }}"></script>
-<script src="/static/js/lyrics-render.js?v={{ static_version }}"></script>
-<script src="/static/js/lyrics-editor.js?v={{ static_version }}"></script>
+<script src="{{ static('js/keys.js') }}"></script>
+<script src="{{ static('js/lyrics-render.js') }}"></script>
+<script src="{{ static('js/lyrics-editor.js') }}"></script>
 {% endblock %}

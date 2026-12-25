@@ -48,12 +48,20 @@ body.querySelectorAll('tr').forEach(row => {
   row.querySelectorAll('td[data-select]').forEach(td => fillSelectCell(td, td.dataset.select, td.dataset.value, key));
 });
 
+// A cover from iTunes at the size it's shown here (28px, on sharp screens
+// too) instead of the stored 600px. The same as small_cover() in web.py. The
+// row keeps the full address.
+function smallCover(url) {
+  if (!/^https:\/\/[^/]+\.mzstatic\.com\//.test(url)) return url;
+  return url.replace(/\/\d+x\d+(b[bf]\.[^/]*)$/, '/88x88$1');
+}
+
 function updateCoverPreview(input) {
   const td = input.closest('td');
   const img = td.querySelector('.cover-preview');
   const empty = td.querySelector('.cover-preview-empty');
   const url = input.value.trim();
-  img.src = url;
+  img.src = smallCover(url);
   img.hidden = !url;
   empty.hidden = !!url;
 }

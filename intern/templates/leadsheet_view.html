@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block extra_style %}{% include "_music_fonts.html" %}{% endblock %}
 {% block title %}{{ sheet.title }} &middot; Lead sheet{% endblock %}
 {% block container_class %}container--full{% endblock %}
 {% block content %}
@@ -13,5 +14,5 @@
   const leadsheetId = {{ sheet.id|tojson }};
   const songChoicesData = {{ song_choices|tojson }};
 </script>
-<script src="/static/js/leadsheet-view.js?v={{ static_version }}"></script>
+<script src="{{ static('js/leadsheet-view.js') }}"></script>
 {% endblock %}

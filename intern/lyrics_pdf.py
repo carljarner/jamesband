@@ -12,8 +12,8 @@ the next page's columns.
 
 Fonts: the header is in MuseJazzText, like the editor's and the lead
 sheets'. reportlab only embeds TrueType, so it uses
-static/fonts/MuseJazzText.ttf, a TrueType conversion of the OTF the
-browser uses. The lyrics are in Arial, or Liberation Sans (Arial's metrics,
+static/fonts/MuseJazzText.ttf, a TrueType conversion of MuseJazzText.otf
+(browsers get that one as .woff2). The lyrics are in Arial, or Liberation Sans (Arial's metrics,
 installed in the Docker image) on the server; Helvetica if neither is
 there.
 """
