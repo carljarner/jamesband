@@ -2663,12 +2663,16 @@
     return;
   }
 
-  render();
   // Section boxes are as wide as their text, which can only be measured once
-  // the music fonts are in. If they weren't, draw the sheet again when they
-  // are, so it looks as it does in live mode and the PDF.
-  const musicFonts = ['20px MuseJazzText', '20px MuseJazz'];
-  if (!musicFonts.every(f => document.fonts.check(f))) {
-    Promise.all(musicFonts.map(f => document.fonts.load(f))).then(renderSvg).catch(() => {});
-  }
+  // the music fonts are in. If they weren't yet, draw the sheet again when they
+  // are, so it looks as it does in live mode and the PDF. Whether they were is
+  // measured rather than asked with document.fonts.check(), because Safari
+  // answers yes on a first visit while the fonts are still on their way.
+  const musicFonts = [['MuseJazzText', 'Verse'], ['MuseJazz', ACCIDENTAL_CODES.natural]];
+  const fontWidths = () => musicFonts.map(([font, text]) => measureTextWidth(text, 100, font)).join();
+  const widthsBefore = fontWidths();
+  render();
+  Promise.all(musicFonts.map(([font]) => document.fonts.load(`20px ${font}`)))
+    .then(() => { if (fontWidths() !== widthsBefore) renderSvg(); })
+    .catch(() => {});
 })();

@@ -51,8 +51,9 @@ paths:
   `1490fcb` ("Bring the lead sheet drawing up to date with leadsheets.dk").
   When leadsheets.dk's drawing changes, port the change; keep constants such
   as `PAGE_W`, `PAGE_TOP_PAD` identical, or saved sheets draw differently.
-  Its own here: the fonts as WOFF2, fetched for the share PDF on phones only,
-  and a second draw once the music fonts are in (section boxes are measured
-  from their text).
+  Its own here: the fonts as WOFF2, fetched for the share PDF on phones only.
+  In both: a second draw once the music fonts are in (section boxes are
+  measured from their text). Don't ask
+  `document.fonts.check()` there: Safari answers yes while they're loading.
 - The sheet page's Song picker (`song_choices`) connects a sheet by hand
   (`POST /leadsheets/{id}/link` with `{repertoire_id}`, `{new_song}` or `{}`).
