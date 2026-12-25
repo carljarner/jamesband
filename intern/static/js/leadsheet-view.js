@@ -2261,11 +2261,11 @@
   async function loadShareFontCss() {
     if (shareFontCss) return shareFontCss;
     const faces = await Promise.all(['MuseJazzText', 'MuseJazz'].map(async name => {
-      const buf = await (await fetch(`/static/fonts/${name}.otf`)).arrayBuffer();
+      const buf = await (await fetch(`/static/fonts/${name}.woff2`)).arrayBuffer();
       let bin = '';
       const bytes = new Uint8Array(buf);
       for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-      return `@font-face{font-family:'${name}';src:url(data:font/otf;base64,${btoa(bin)}) format('opentype');}`;
+      return `@font-face{font-family:'${name}';src:url(data:font/woff2;base64,${btoa(bin)}) format('woff2');}`;
     }));
     return (shareFontCss = faces.join(''));
   }
@@ -2297,8 +2297,12 @@
   const FONTS_READY_AT_DECODE = /(Chrome|Chromium|Edg|OPR)\//.test(navigator.userAgent)
     && !/iPhone|iPad|iPod/.test(navigator.userAgent);
 
+  // The page that's on the sheet now.
   async function sheetJpegBytes() {
-    const markup = sheetSvgMarkup(await loadShareFontCss());
+    return markupJpegBytes(sheetSvgMarkup(await loadShareFontCss()));
+  }
+
+  async function markupJpegBytes(markup) {
     const url = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }));
     try {
       const img = new Image();
@@ -2323,10 +2327,38 @@
         draw();
       }
       const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92));
-      return { bytes: new Uint8Array(await blob.arrayBuffer()), w: canvas.width, h: canvas.height };
+      const { width: w, height: h } = canvas;
+      // Safari allows a page only so much canvas memory, and is slow to take
+      // back what isn't used any more. An empty canvas gives it back at once.
+      canvas.width = canvas.height = 0;
+      return { bytes: new Uint8Array(await blob.arrayBuffer()), w, h };
     } finally {
       URL.revokeObjectURL(url);
     }
+  }
+
+  // The pages of a longer PDF. They're drawn one after another on the one
+  // sheet there is, but once a page's markup is taken, making a JPEG of it is
+  // mostly waiting (see markupJpegBytes), so a few are made at the same time.
+  // Only a few, since each has a full-size canvas.
+  const JPEGS_AT_ONCE = 4;
+
+  function jpegPages(fontCss) {
+    const pages = []; // promises, in page order
+    const making = new Set();
+    return {
+      push: jpeg => pages.push(jpeg),
+      // Adds the page that's on the sheet now. The sheet is free for the
+      // next one when this resolves.
+      async pushSheet() {
+        const page = markupJpegBytes(sheetSvgMarkup(fontCss));
+        pages.push(page);
+        making.add(page);
+        page.catch(() => {}).then(() => making.delete(page)); // all() reports the error
+        if (making.size >= JPEGS_AT_ONCE) await Promise.race(making);
+      },
+      all: () => Promise.all(pages),
+    };
   }
 
   // An A4 PDF with one JPEG per page, edge to edge (DCTDecode takes the JPEG
@@ -2477,13 +2509,16 @@
     }
   });
   document.getElementById('viewer-share').hidden = !canShareFiles;
-  loadShareFontCss().catch(() => {});
 
   // The layout for the screen's width, on load and whenever a rotate or
   // resize crosses a breakpoint.
   function applyViewerMode() {
     const narrow = narrowMQ.matches && !viewerMQ.matches;
     document.body.classList.toggle('lead-viewer', viewerMQ.matches);
+    // Only phones have the PDF and Share buttons: get the fonts ready for
+    // them, since a share has to come soon after the tap. (Live mode and the
+    // gig PDF load this script too, but never show those.)
+    if (viewerMQ.matches && !window.LEADSHEET_BUNDLE_PAGE) loadShareFontCss().catch(() => {});
     document.body.classList.toggle('lead-narrow', narrow);
     // Between phone and full width there's no right column, so the links
     // box moves to the top of the left one.
@@ -2596,27 +2631,28 @@
 
   async function buildLeadSheetBundle(plan, onProgress) {
     await Promise.all(['MuseJazzText', 'MuseJazz'].map(f => document.fonts.load(`20px ${f}`))).catch(() => {});
-    const jpegs = [];
+    const jpegs = jpegPages(await loadShareFontCss());
     const withSetlist = Boolean(plan.sets && plan.sets.length);
     if (withSetlist) jpegs.push(await coverPageJpeg());
     const noteLines = plan.missing.map(t => `No lead sheet: ${t}`).concat(plan.notes);
     if (noteLines.length) jpegs.push(await notePageJpeg('Lead sheets to check', noteLines));
     if (withSetlist) {
       renderSetlistSvg(plan.sets, plan.subtitle || '');
-      jpegs.push(await sheetJpegBytes());
+      await jpegs.pushSheet();
     }
     for (let i = 0; i < plan.pages.length; i++) {
       const page = plan.pages[i];
       onProgress(i + 1, plan.pages.length);
       if (withSetlist && (i === 0 || page.set !== plan.pages[i - 1].set)) {
         renderSetDividerSvg(page.set);
-        jpegs.push(await sheetJpegBytes());
+        await jpegs.pushSheet();
       }
       showBundlePage(page);
-      jpegs.push(await sheetJpegBytes());
+      await jpegs.pushSheet();
     }
-    if (!jpegs.length) jpegs.push(await notePageJpeg('No lead sheets', ['This gig has no songs yet.']));
-    return new File([jpegsToPdf(jpegs)], plan.filename, { type: 'application/pdf' });
+    const done = await jpegs.all();
+    if (!done.length) done.push(await notePageJpeg('No lead sheets', ['This gig has no songs yet.']));
+    return new File([jpegsToPdf(done)], plan.filename, { type: 'application/pdf' });
   }
 
   if (window.LEADSHEET_BUNDLE_PAGE) {
@@ -2628,4 +2664,11 @@
   }
 
   render();
+  // Section boxes are as wide as their text, which can only be measured once
+  // the music fonts are in. If they weren't, draw the sheet again when they
+  // are, so it looks as it does in live mode and the PDF.
+  const musicFonts = ['20px MuseJazzText', '20px MuseJazz'];
+  if (!musicFonts.every(f => document.fonts.check(f))) {
+    Promise.all(musicFonts.map(f => document.fonts.load(f))).then(renderSvg).catch(() => {});
+  }
 })();
