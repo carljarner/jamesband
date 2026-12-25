@@ -8,9 +8,13 @@
   <link rel="icon" type="image/png" href="images/favicon.png" />
   <link rel="icon" href="images/favicon.ico" sizes="any" />
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- What the first screen shows, asked for before the stylesheet and the
+       script get to it: the front photo, the two fonts and (for the video
+       and repertoire) a connection to the intern app. -->
+  <link rel="preload" href="https://intern.jamesband.dk/public/images/dsbs_1.jpg" as="image" fetchpriority="high">
+  <link rel="preload" href="fonts/BebasNeue-latin-v16.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/Inter-latin-v21.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://intern.jamesband.dk" crossorigin>
 
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -85,7 +89,7 @@
           til <a href="#kontakt">kontakt</a> og se på vores tilbud og priser.
         </p>
       </div>
-      <img src="images/logo.png" alt="James Band logo" />
+      <img src="images/logo.webp" alt="James Band logo" width="382" height="382" loading="lazy" />
     </div>
   </section>
 

@@ -48,9 +48,25 @@ fetch(`${INTERN}/public/video.json`)
     video.src = `${INTERN}/public/video/${encodeURIComponent(info.file)}#t=0.1`;
     video.controls = true;
     video.playsInline = true;
-    video.preload = 'metadata';
+    video.preload = 'none';
     videoFrame.replaceChildren(video);
     videoFrame.classList.add('video-frame--ready');
+
+    // Browsers fetch several MB just to show the first frame, so wait until
+    // the visitor scrolls towards the video. The margin is small on purpose:
+    // on many screens the frame starts right below the first screen, and a
+    // larger one would load it for everybody.
+    const nearby = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        nearby.disconnect();
+        video.preload = 'metadata';
+        // Safari doesn't start by itself when preload changes.
+        if (video.readyState === 0 && video.paused) video.load();
+      },
+      { rootMargin: '0px 0px 120px 0px' }
+    );
+    nearby.observe(videoFrame);
   });
 
 // ---------- Repertoire: fetch + search ----------
@@ -60,6 +76,13 @@ const search = document.querySelector('.repertoire__search');
 const COLLAPSE_LIMIT = 30;
 const singleColumnQuery = window.matchMedia('(max-width: 640px)');
 
+// A cover from iTunes at the size it's shown here (28px, on sharp screens
+// too) instead of the stored 600px.
+const smallCover = (url) =>
+  /^https:\/\/[^/]+\.mzstatic\.com\//.test(url)
+    ? url.replace(/\/\d+x\d+(b[bf]\.[^/]*)$/, '/88x88$1')
+    : url;
+
 fetch(`${INTERN}/public/repertoire.json`)
   .then((r) => (r.ok ? r.json() : []))
   .catch(() => [])
@@ -68,7 +91,7 @@ fetch(`${INTERN}/public/repertoire.json`)
     repertoireList.innerHTML = songs
       .map((s) => {
         const art = s.cover
-          ? `<img class="repertoire__art" src="${s.cover}" alt="" loading="lazy" />`
+          ? `<img class="repertoire__art" src="${smallCover(s.cover)}" alt="" loading="lazy" />`
           : `<span class="repertoire__art repertoire__art--placeholder">&#9834;</span>`;
         return `<li>${art}<span class="repertoire__text"><span class="repertoire__title">${s.title}</span><span class="repertoire__artist">${s.artist}</span></span></li>`;
       })
