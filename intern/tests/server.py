@@ -6,6 +6,7 @@ DATA_DIR."""
 
 import io
 import json
+import mimetypes
 import os
 import socket
 import sys
@@ -13,6 +14,10 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+# The Docker image has no list of file types, unlike a Mac: don't use it here
+# either, so a type Python doesn't know by itself shows up as wrong.
+mimetypes.knownfiles.clear()
 
 os.environ.update(INTERN_PASSWORD="dev", INTERN_GUEST_PASSWORD="sub", SESSION_SECRET="test")
 sys.path.insert(0, os.getcwd())  # run.sh runs this from intern/
@@ -194,10 +199,12 @@ check("the photos still need a login",
 
 # ── Files a page loads are kept for good, under an address that changes with them.
 page = band.get(f"{BASE}/gigs").text
-for name in ("/static/css/style.css?v=", "/static/fonts/Inter-latin-v21.woff2"):
+for name, kind in (("/static/css/style.css?v=", "text/css"), ("/static/fonts/Inter-latin-v21.woff2", "font/woff2"),
+                   ("/static/logo-small.webp?v=", "image/webp")):
     start = page.index(name)
     answer = band.get(BASE + page[start:page.index('"', start)])
     check(f"{name.split('?')[0]} is kept by the browser", "immutable" in answer.headers.get("cache-control", ""))
+    check(f"and sent as {kind}", answer.headers["content-type"].startswith(kind), answer.headers["content-type"])
 
 print(f"server: {results['PASS']} passed, {results['FAIL']} failed")
 server.should_exit = True

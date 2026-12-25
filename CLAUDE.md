@@ -94,7 +94,8 @@ leadsheets.dk) is in `../CLAUDE.md`.
 
 - Coolify resource from `intern/Dockerfile` (base directory `/intern`), port
   10000. Push to `main` deploys (within the watch paths above). SETUP.md
-  has the full setup.
+  has the full setup. The Dockerfile's `HEALTHCHECK` (asks for `/login`) is
+  what makes Coolify keep the old container up until the new one answers.
 - Data: `/srv/jamesband/data` on web-1, mounted at `/data` (`DATA_DIR`):
   `repertoire/songs.json`, `setlists/setlists.json` (the gigs, named from
   when the page was Setlists), `leadsheets/<id>.json`, `lyrics/<id>.json`,

@@ -15,6 +15,11 @@ from fastapi.templating import Jinja2Templates
 
 import keys
 
+# Python 3.12 doesn't know these by itself, and the Docker image has no list
+# of its own to look in, so files would be sent as application/octet-stream.
+mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("font/woff2", ".woff2")
+
 DA_MONTHS_ABBR = (
     "jan.", "feb.", "mar.", "apr.", "maj", "jun.",
     "jul.", "aug.", "sep.", "okt.", "nov.", "dec.",
