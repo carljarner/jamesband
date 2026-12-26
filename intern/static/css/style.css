@@ -785,7 +785,7 @@ button.danger:hover { background: var(--accent); color: var(--ink); }
 /* Custom lead sheets: the PDF buttons stay greyed out until a song is picked. */
 .modal-box--custom .modal-actions button:disabled { opacity: 0.4; pointer-events: none; }
 
-/* ---------- Modal contents: the imports, the calendar subscription ---------- */
+/* ---------- Modal contents: the lead sheet import, the calendar subscription ---------- */
 /* Lead sheets "+": pick leadsheets.dk sheets to import. */
 .modal-box--import { max-width: 460px; display: flex; flex-direction: column; max-height: calc(100vh - 4rem); }
 .modal-box--import .import-status { text-align: center; }
@@ -2584,9 +2584,9 @@ body.read-only select.lyrics-key-select:disabled { opacity: 1; color: inherit; -
 body.read-only select.lyrics-key-select:disabled:hover { background: transparent; }
 
 /* The Lyrics page on a phone: lyrics are only read there, so nothing to
-   write or import, and songs without lyrics aren't links. */
+   write, and songs without lyrics aren't links. */
 @media (max-width: 700px) {
-  .lyrics-library .lyrics-import-btn, .lyrics-library .lyrics-add-btn { display: none; }
+  .lyrics-library .lyrics-add-btn { display: none; }
   .lyrics-library .library-card--empty .library-card__link { pointer-events: none; }
 }
 
@@ -2602,47 +2602,6 @@ body.read-only select.lyrics-key-select:disabled:hover { background: transparent
   .lyrics-key.is-empty { visibility: hidden; }
 }
 @page lyrics-long { size: A4 portrait; margin: 30px 40px 40px; }
-
-/* Lyrics page: import from the Google Doc. */
-.modal-box--lyrics-import { max-width: 760px; }
-.lyrics-import-read { display: flex; flex-direction: row; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
-.modal-box .lyrics-import-read input { flex: 1; width: auto; min-width: 0; margin: 0; }
-.lyrics-import-read button { flex: none; }
-.lyrics-import-all { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.4rem 0.8rem; font-size: 0.8rem; color: var(--text-dim); }
-.lyrics-import-all[hidden] { display: none; }
-.lyrics-import-list { height: min(460px, calc(100vh - 18rem)); }
-.lyrics-import-list[hidden] { display: none; }
-.lyrics-import-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 15rem);
-  grid-template-areas: "check info song" "check info note";
-  align-items: center;
-  column-gap: 0.7rem;
-  padding: 0.35rem 0.8rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-alt);
-}
-.lyrics-import-row > input { grid-area: check; }
-.lyrics-import-info { grid-area: info; min-width: 0; }
-.lyrics-import-song { grid-area: song; width: 100%; font-size: 0.78rem; }
-.lyrics-import-note { grid-area: note; font-size: 0.68rem; color: var(--text-dim); min-height: 0; }
-.lyrics-import-row.is-warning { border-color: rgba(255,90,78,0.5); }
-.lyrics-import-row.is-warning .lyrics-import-note { color: var(--accent); }
-.lyrics-import-heading {
-  font-family: 'Bebas Neue', sans-serif;
-  letter-spacing: 0.03em;
-  font-size: 0.9rem;
-  line-height: 1.25;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.lyrics-import-meta { color: var(--text-dim); font-size: 0.72rem; line-height: 1.25; }
-@media (max-width: 600px) {
-  .lyrics-import-row { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "check info" "check song" "check note"; row-gap: 0.25rem; }
-}
-.lyrics-import-row.is-done { opacity: 0.55; }
 
 /* ---------- View only login (substitutes) ----------
    body.read-only is set for guest logins (see is_read_only in web.py).

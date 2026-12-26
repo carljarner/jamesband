@@ -18,7 +18,7 @@ leadsheets.dk) is in `../CLAUDE.md`.
 - FastAPI + Jinja templates + plain JS, no build step. Python 3.12
   (`intern/Dockerfile`, which also installs Liberation Sans for the lyrics
   PDF); dependencies pinned in `intern/requirements.txt` (reportlab and pypdf
-  for PDFs, requests for leadsheets.dk, iTunes and Google Docs). Starlette is
+  for PDFs, requests for leadsheets.dk and iTunes). Starlette is
   pinned too, though FastAPI pulls it in, so a rebuild can't change it
   quietly. Check for known holes with
   `uvx pip-audit -r intern/requirements.txt`; after an update, the tests
@@ -84,7 +84,7 @@ leadsheets.dk) is in `../CLAUDE.md`.
 | A gig's lead-sheet PDF, live mode, lyrics PDF | `gig_bundle.py`, `lyrics_pdf.py`, `pdf_utils.py`, `templates/leadsheets_bundle.html`, `gig_live.html`, `static/js/leadsheets-bundle.js`, `gig-live.js` | `gig-output.md` |
 | Repertoire, keys and singer transpositions | `repertoire.py`, `keys.py`, `routes/repertoire.py`, `templates/repertoire.html`, `static/js/repertoire.js`, `keys.js` | `repertoire.md` |
 | Lead sheets (copies from leadsheets.dk), connecting docs to songs | `leadsheets.py`, `leadsheets_remote.py`, `song_links.py`, `routes/leadsheets.py`, `templates/leadsheets.html`, `leadsheet_view.html`, `_leadsheet_view.html`, `_library_sections.html`, `static/js/leadsheets.js`, `leadsheet-view.js`, `library-search.js` | `leadsheets.md` |
-| Lyrics: editor, Google Doc import | `lyrics.py`, `lyrics_import.py`, `google_docs.py`, `routes/lyrics.py`, `templates/lyrics*.html`, `static/js/lyrics*.js` | `lyrics.md` |
+| Lyrics and their editor | `lyrics.py`, `routes/lyrics.py`, `templates/lyrics*.html`, `static/js/lyrics*.js` | `lyrics.md` |
 | Gallery, the public site and its endpoints | `gallery.py`, `image_copies.py`, `routes/gallery.py`, `routes/public.py`, `templates/gallery.html`, `static/js/gallery.js`, `public/**` | `gallery-public.md` |
 | Logins, middleware, shared page helpers | `app.py`, `routes/auth.py`, `web.py`, `data_store.py`, `templates/base.html`, `static/js/ui.js` | this file |
 
@@ -99,7 +99,7 @@ leadsheets.dk) is in `../CLAUDE.md`.
 - Data: `/srv/jamesband/data` on web-1, mounted at `/data` (`DATA_DIR`):
   `repertoire/songs.json`, `setlists/setlists.json` (the gigs, named from
   when the page was Setlists), `leadsheets/<id>.json`, `lyrics/<id>.json`,
-  `lyrics_import.json`, `gallery/` (`index.json`, `media/`, `thumbs/`,
+  `gallery/` (`index.json`, `media/`, `thumbs/`,
   `videos/`, `public_video.json`) and `public/` (what the public site loads:
   `repertoire.json`, `images/`). The `.webp` files in `gallery/thumbs/` and
   `public/images/` are small copies the app makes itself. `gallery/videos/`

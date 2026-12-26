@@ -1,15 +1,13 @@
 """Lyrics: written here, in the browser (static/js/lyrics-editor.js), one
-doc per song, or imported from the band's Google Doc."""
+doc per song."""
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-import google_docs
 import keys
 import leadsheets
 import lyrics
-import lyrics_import
 import lyrics_pdf
 import repertoire
 import song_links
@@ -21,9 +19,7 @@ router = APIRouter()
 @router.get("/lyrics", response_class=HTMLResponse)
 async def lyrics_page(request: Request):
     lyrics.auto_link()
-    sections = song_links.library_sections(lyrics.list_lyrics())
-    sections["import_doc_url"] = lyrics_import.get_doc_url()
-    return page(request, "lyrics.html", sections)
+    return page(request, "lyrics.html", song_links.library_sections(lyrics.list_lyrics()))
 
 
 def _practice_links(doc: dict) -> list[dict]:
@@ -84,62 +80,6 @@ async def lyrics_create(request: Request):
         return lyrics.create(await request.json())
     except (ValueError, TypeError) as exc:
         return Response(content=str(exc), status_code=400)
-
-
-@router.post("/lyrics/import/preview")
-async def lyrics_import_preview(request: Request):
-    """The songs in the band's Google Doc, each with the song it most
-    likely is, for the Lyrics page's import list."""
-    try:
-        body = await request.json()
-        doc_url = str(body.get("doc_url") or "").strip() if isinstance(body, dict) else ""
-        if not doc_url:
-            raise ValueError("Paste the Google Doc link.")
-        html = await run_in_threadpool(lyrics_import.fetch_doc_html, doc_url)
-    except (ValueError, google_docs.GoogleDocError) as exc:
-        return Response(content=str(exc), status_code=400)
-    lyrics_import.set_doc_url(doc_url)
-    songs = lyrics_import.parse(html)
-    lyrics_import.suggest(songs, repertoire.list_songs(), song_links.upcoming_new_songs(), lyrics.list_lyrics())
-    return {"songs": songs, "choices": song_links.song_choices(lyrics.list_lyrics())}
-
-
-@router.post("/lyrics/import")
-async def lyrics_import_songs(request: Request):
-    """Creates lyrics for the picked songs: [{title, key, blocks,
-    repertoire_id | new_song}]. A song that already has lyrics is refused
-    (lyrics.create), never overwritten."""
-    body = await request.json()
-    songs = body.get("songs") if isinstance(body, dict) else None
-    if not isinstance(songs, list):
-        return Response(content="Pick the songs to import.", status_code=400)
-    by_id = {song["id"]: song for song in repertoire.list_songs()}
-    new_by_title = {keys.fold(s["title"]): s for s in song_links.upcoming_new_songs()}
-    created, errors = [], []
-    for song in songs:
-        if not isinstance(song, dict):
-            continue
-        doc = {
-            "title": song.get("title"),
-            "artist": "",
-            "key": song.get("key") or "",
-            "blocks": song.get("blocks", []),
-            "repertoire_id": song.get("repertoire_id"),
-            "new_song": song.get("new_song"),
-        }
-        target = by_id.get(doc["repertoire_id"]) or new_by_title.get(keys.fold(doc["new_song"]))
-        if target:
-            doc["title"] = target["title"]
-            doc["artist"] = target.get("artist") or ""
-            doc["key"] = doc["key"] or target.get("key") or ""
-        if not target and lyrics_import.already_imported(str(doc["title"] or ""), lyrics.list_lyrics()):
-            errors.append({"title": str(doc["title"]), "error": "already imported"})
-            continue
-        try:
-            created.append(lyrics.create(doc)["title"])
-        except (ValueError, TypeError) as exc:
-            errors.append({"title": str(doc["title"] or "?"), "error": str(exc)})
-    return {"created": created, "errors": errors}
 
 
 def _get_lyrics(lyrics_id: str) -> dict:

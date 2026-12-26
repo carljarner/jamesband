@@ -6,37 +6,14 @@
   <h1>Lyrics</h1>
   <input type="search" id="library-search" class="page-toolbar__search" placeholder="Search title or artist" aria-label="Search lyrics" autocomplete="off" />
   <div class="page-toolbar__actions band-only">
-    <button type="button" id="import-btn" class="round-btn round-btn--inline round-btn--icon lyrics-import-btn" title="Import from Google Doc" aria-label="Import from Google Doc">
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 3h7l4 4v14H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 12h5M10 16h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    </button>
     <a href="/lyrics/new" class="round-btn round-btn--inline lyrics-add-btn" title="Write new lyrics" aria-label="Write new lyrics"></a>
   </div>
 </div>
 
-<p id="import-result" class="muted toolbar-status" role="status"></p>
-
 {% set kind = "lyrics" %}
 {% include "_library_sections.html" %}
-
-<div id="import-modal" class="modal-overlay" hidden>
-  <div class="modal-box modal-box--import modal-box--lyrics-import" role="dialog" aria-modal="true" aria-labelledby="import-heading">
-    <button type="button" class="modal-close" aria-label="Close">&times;</button>
-    <p id="import-heading" class="modal-heading">Import from Google Doc</p>
-    <form id="import-read" class="lyrics-import-read">
-      <input type="url" id="import-url" placeholder="https://docs.google.com/document/d/…" aria-label="Google Doc link" value="{{ import_doc_url }}" required />
-      <button type="submit" id="import-read-btn" class="btn-small">Read doc</button>
-    </form>
-    <p id="import-status" class="muted import-status">Each song in the doc (under its big heading) becomes lyrics here. Nothing is overwritten.</p>
-    <label id="import-all-row" class="lyrics-import-all" hidden><input type="checkbox" id="import-all" /> All</label>
-    <ul id="import-list" class="import-list lyrics-import-list" hidden></ul>
-    <div class="modal-actions">
-      <button type="button" id="import-ok" class="primary btn-small" disabled>Import</button>
-    </div>
-  </div>
-</div>
 {% endblock %}
 
 {% block scripts %}
 <script src="{{ static('js/library-search.js') }}"></script>
-<script src="{{ static('js/lyrics.js') }}"></script>
 {% endblock %}

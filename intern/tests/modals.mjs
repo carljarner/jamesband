@@ -16,7 +16,6 @@ const cases = [
   ['/repertoire', `document.querySelector('.row-delete').click()`, '#confirm-modal', 'remove song'],
   ['/repertoire', `document.querySelector('.cover-edit').click()`, '#cover-modal', 'cover URL'],
   ['/leadsheets', `document.getElementById('import-btn').click()`, '#import-modal', 'lead sheet import'],
-  ['/lyrics', `document.getElementById('import-btn').click()`, '#import-modal', 'lyrics import'],
   ['/gallery', `document.querySelector('.preview-slot:not(#clip-slot)').click()`, '#picker-modal', 'background picker'],
   ['/gallery', `document.getElementById('clip-slot').click()`, '#video-modal', 'video clip'],
   ['/gallery', `document.querySelector('.gallery-delete').click()`, '#confirm-modal', 'delete photo'],

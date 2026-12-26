@@ -339,8 +339,8 @@
     let blocks;
     if (html) {
       const parsed = new DOMParser().parseFromString(html, 'text/html');
-      // A pasted <hr> (a Google Doc page break, say) isn't a column break:
-      // that's only ever made here, with Cmd+Enter.
+      // A pasted <hr> isn't a column break: that's only ever made here,
+      // with Cmd+Enter.
       blocks = serialize(parsed.body).filter(b => b.type !== 'break');
     } else {
       blocks = data.getData('text/plain').split(/\r\n|\r|\n/).map(line => ({

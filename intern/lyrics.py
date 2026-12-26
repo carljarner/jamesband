@@ -28,7 +28,7 @@ MAX_BLOCKS = 2000
 MAX_TEXT = 2000
 ID_RE = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 # Page addresses under /lyrics/ that aren't lyrics.
-RESERVED_IDS = {"new", "import"}
+RESERVED_IDS = {"new"}
 
 
 def _dir() -> Path:
