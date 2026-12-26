@@ -1,6 +1,6 @@
 """Lyrics as PDF pages, drawn like the Lyrics editor's A4 page
 (static/js/lyrics-editor.js, .lyrics-sheet in style.css) under a header like
-a gig lead sheet's (static/js/leadsheet-view.js, renderSvg): the title and
+a gig lead sheet's (static/vendor/leadsheets/, renderSvg): the title and
 artist centred, the singer top left, and the key top right with an arrow
 for how far it's transposed. Then the lyrics in two columns, the left one
 filling first, or up to the column break if there is one. Section

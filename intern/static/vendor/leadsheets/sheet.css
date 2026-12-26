@@ -1,0 +1,142 @@
+/* >>> drawing: from here to the matching end mark is all a drawn sheet
+   needs. James Band's scripts/sync-leadsheets.sh copies just this part, so
+   keep the marks, and only rules for what's on the sheet between them,
+   without the site's own colours. */
+/* SVG page + element styling. The page always renders as light "paper"
+   regardless of the app's dark theme, since it doubles as the print output.
+   Lettering uses MuseJazzText (the same face MuseScore's "Jazz" chord-symbol
+   style uses); notation glyphs (notes/rests/accidentals) use the companion
+   MuseJazz music font via standard SMuFL codepoints. */
+.page-bg { fill: #fbfaf6; stroke: rgba(0,0,0,0.12); stroke-width: 1; }
+.page-title-text { fill: #1a1815; font-family: 'MuseJazzText', cursive; letter-spacing: 0.01em; }
+.page-key-text { fill: #55504a; font-family: 'MuseJazzText', cursive; }
+
+.el-selection { fill: rgba(255,90,78,0.08); stroke: #ff5a4e; stroke-width: 1.5; stroke-dasharray: 4 3; pointer-events: none; }
+.el-slot-active { fill: rgba(79,215,209,0.18); stroke: #2aa7a1; stroke-width: 1.2; pointer-events: none; }
+.el-marquee { fill: rgba(255,90,78,0.12); stroke: #ff5a4e; stroke-width: 1; pointer-events: none; }
+
+.el-title-box-fill { fill: #fff; stroke: none; }
+.el-title-box-stroke { fill: none; stroke: #1a1815; stroke-width: 1.5; stroke-linecap: round; }
+.el-title-text { fill: #1a1815; font-family: 'MuseJazzText', cursive; }
+.el-chord-text { fill: #1a1815; font-family: 'MuseJazzText', cursive; }
+.el-text-text { fill: #55504a; font-family: 'MuseJazzText', cursive; }
+.el-text-hit { fill: transparent; cursor: pointer; }
+.el-chord-hit { fill: transparent; cursor: move; }
+.el-chord-hit:hover { fill: rgba(0,0,0,0.05); }
+.el-text-hit:hover { fill: rgba(0,0,0,0.04); }
+
+/* Bars are just barlines -- no enclosing box, no top/bottom edge. Each
+   barline is a gently bowed path (not a straight line) for a slightly
+   hand-drawn feel. Chords are typed into the row's chord slots (or dragged
+   on as separate chord elements). */
+.el-row-divider { stroke: #1a1815; stroke-width: 1.1; fill: none; stroke-linecap: round; pointer-events: none; }
+.el-row-hit { fill: transparent; cursor: grab; }
+
+/* A row's typeable chord box. Empty ones get a faint dashed outline so you can
+   see where to click; it's screen-only (hidden in print, below). */
+.el-chord-slot { fill: transparent; stroke: none; cursor: pointer; }
+.el-chord-slot.empty { stroke: rgba(0,0,0,0.22); stroke-width: 1; stroke-dasharray: 3 2; }
+.el-chord-slot:hover { fill: rgba(0,0,0,0.05); }
+/* On the sheet the dashes show only for the selected row (the sidebar
+   bar-builder preview keeps them always). */
+#sheet-svg .el-chord-slot.empty { stroke: none; }
+/* Two-step click: the first click anywhere on a row selects the whole bar
+   field; only then do its individual chord slots take clicks. */
+#sheet-svg .el-group:not(.is-selected) .el-chord-slot { pointer-events: none; }
+#sheet-svg .el-group.is-selected .el-chord-slot.empty { stroke: rgba(0,0,0,0.22); }
+
+.el-repeat-hit { fill: transparent; cursor: grab; }
+.el-repeat-thick { stroke: #1a1815; stroke-width: 3; pointer-events: none; }
+.el-repeat-thin { stroke: #1a1815; stroke-width: 1; pointer-events: none; }
+.el-repeat-dot { fill: #1a1815; pointer-events: none; }
+.el-bars-ink { stroke: #1a1815; pointer-events: none; } /* rests and repeats of several bars */
+
+.el-volta-line { stroke: #1a1815; stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.el-volta-text { fill: #1a1815; font-family: 'MuseJazzText', cursive; }
+
+.el-hairpin-line { stroke: #1a1815; stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+
+.el-arrow-path { stroke: #1a1815; stroke-width: 1.5; fill: none; }
+.el-arrow-hit { stroke: transparent; stroke-width: 14; fill: none; cursor: grab; }
+.el-arrow-handle { fill: #fff; stroke: #1a1815; stroke-width: 1.5; cursor: grab; opacity: 0.55; }
+.el-arrow-bow-handle { fill: #d9d4c8; stroke: #1a1815; stroke-width: 1; cursor: ns-resize; opacity: 0.4; }
+.el-group:hover .el-arrow-handle,
+.el-group:hover .el-arrow-bow-handle { opacity: 1; }
+.el-arrowhead-fill { fill: #1a1815; }
+
+/* Every glyph/lettering text sits on top of its own invisible hit-rect
+   (drawn first, underneath). Without this, hovering the visible ink of the
+   text itself would hit the <text> node instead of the hit-rect beneath
+   it, showing the browser's text-selection cursor instead of the pointer
+   and eating the click -- so these all pass events straight through. */
+.el-glyph-text,
+.page-title-text,
+.page-key-text,
+.el-title-text,
+.el-chord-text,
+.el-text-text,
+.el-volta-text,
+.el-notestaff-clef,
+.el-notestaff-keysig,
+.el-notestaff-timesig,
+.el-notestaff-accidental,
+.el-notestaff-flag,
+.el-notehead-oval {
+  pointer-events: none;
+  user-select: none;
+}
+
+.el-glyph-text { fill: #1a1815; font-family: 'MuseJazz', serif; }
+.el-glyph-hit { fill: transparent; cursor: pointer; }
+.el-glyph-hit:hover { fill: rgba(0,0,0,0.04); }
+
+.el-rhythm-cell-hit { fill: transparent; cursor: pointer; }
+.el-rhythm-cell-hit:hover { fill: rgba(0,0,0,0.04); }
+
+.el-note-hit { fill: transparent; cursor: ns-resize; }
+.el-note-hit:hover { fill: rgba(0,0,0,0.06); }
+
+/* Drawn lines sit above the hit rects, so they must not swallow the mouse. */
+.el-artic-line { stroke: #1a1815; fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.el-artic-dot { fill: #1a1815; pointer-events: none; }
+.el-tie { fill: #1a1815; pointer-events: none; }
+
+.el-notegroup-stem { stroke: #1a1815; stroke-width: 1.5; pointer-events: none; }
+.el-notegroup-beam { stroke: #1a1815; pointer-events: none; }
+.el-notehead-slash { stroke: #1a1815; stroke-linecap: round; pointer-events: none; }
+
+.el-tuplet-bracket { stroke: #1a1815; stroke-width: 1; fill: none; pointer-events: none; }
+.el-tuplet-number { fill: #1a1815; font-family: 'Inter', system-ui, sans-serif; font-size: 0.7em; pointer-events: none; user-select: none; }
+
+.el-staff-line { stroke: #1a1815; stroke-width: 1; pointer-events: none; }
+.el-ledger-line { stroke: #1a1815; stroke-width: 1; pointer-events: none; }
+.el-rhythm-barline { stroke: #1a1815; stroke-width: 1.1; pointer-events: none; }
+.el-staff-barline { stroke: #1a1815; stroke-width: 1.2; pointer-events: none; }
+.el-notestaff-clef,
+.el-notestaff-keysig,
+.el-notestaff-timesig,
+.el-notestaff-accidental,
+.el-notestaff-flag,
+.el-notehead-oval {
+  fill: #1a1815;
+  font-family: 'MuseJazz', serif;
+}
+
+/* Invisible corner hit-zone: the cursor is the only sign it's there. */
+.el-resize-handle { fill: transparent; stroke: none; cursor: nwse-resize; }
+
+.el-move-handle { fill: #fff; stroke: #1a1815; stroke-width: 1.5; cursor: move; opacity: 0; }
+.el-group:hover .el-move-handle { opacity: 0.85; }
+.el-move-handle:hover { opacity: 1; }
+
+@media print {
+  .el-resize-handle, .el-move-handle,
+  .el-arrow-handle, .el-arrow-bow-handle, .el-selection, .el-slot-active, .el-marquee { display: none; }
+  .el-chord-slot, .el-chord-slot.empty { fill: none; stroke: none; }
+  /* The on-screen page/title-box tones are a warm off-white "paper" look;
+     on paper that would just waste toner on a tinted fill, so print pure
+     white for both instead. */
+  .page-bg, .el-title-box-fill { fill: #fff; }
+  .page-bg { stroke: none; }
+}
+/* <<< drawing */

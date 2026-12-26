@@ -5,20 +5,22 @@ paths:
   - "intern/pdf_utils.py"
   - "intern/templates/leadsheets_bundle.html"
   - "intern/templates/gig_live.html"
+  - "intern/templates/_sheet_editor_offscreen.html"
   - "intern/static/js/leadsheets-bundle.js"
   - "intern/static/js/gig-live.js"
 ---
 
 # What a gig takes on stage: lead-sheet PDF, live mode, lyrics PDF
 
-- **Lead sheets are only drawn in the browser** (`leadsheet-view.js`). The
+- **Lead sheets are only drawn in the browser**, by leadsheets.dk's editor off
+  screen (`_sheet_editor_offscreen.html`, see `leadsheets.md`). The
   server (`gig_bundle.build_leadsheet_plan`) only works out, in setlist
   order, which sheet each row uses (`song_links.row_finder`) and how far to
   transpose it; `/gigs/{id}/leadsheets` renders that plan, draws each page
   and builds the PDF. The gig page runs it in a hidden frame and gets the
-  PDF back. Pages are drawn one at a time on the one sheet there is, but up
-  to `JPEGS_AT_ONCE` of them are turned into JPEGs at the same time
-  (`jpegPages`), since outside Chromium each waits 150 ms for its fonts.
+  PDF back. The cover and the note page are ours (`leadsheets-bundle.js`,
+  handed over as `plan.front`); the setlist page, the "Set 1" pages and the
+  sheets are the editor's (`window.buildLeadSheetBundle`).
 - **Modes** (`LEADSHEET_MODES`): `original` (every sheet as written),
   `transposed` (in the key it's played: song key + singer's offset),
   `setlist` (transposed, with the setlist page and "Set 1", "Set 2" pages

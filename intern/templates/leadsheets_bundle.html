@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block extra_style %}{% include "_music_fonts.html" %}{% endblock %}
+{% import "_sheet_editor_offscreen.html" as sheets %}
+{% block extra_style %}{% include "_sheet_head.html" %}{% endblock %}
 {% block title %}Lead sheets &middot; {{ gig.venue or gig.date|dadate }}{% endblock %}
 {% block content %}
 <p><a class="back" href="/gigs/{{ gig.id }}">&larr; {{ gig.venue or "Untitled gig" }} &middot; {{ gig.date|dadate }}</a></p>
@@ -25,20 +26,11 @@
 </ul>
 {% endif %}
 
-{# The editor's own sheet page, off screen: each song is drawn here in turn
-   and captured for the PDF. #}
-<div class="bundle-render" aria-hidden="true">
-  {% include "_leadsheet_view.html" %}
-</div>
+{{ sheets.render_area() }}
 {% endblock %}
 
 {% block scripts %}
-<script>
-  window.LEADSHEET_BUNDLE_PAGE = true;
-  const plan = {{ plan|tojson }};
-  const initialSheet = plan.pages.length ? plan.pages[0].sheet : { title: '', elements: [] };
-  const leadsheetId = '';
-</script>
-<script src="{{ static('js/leadsheet-view.js') }}"></script>
+<script>const plan = {{ plan|tojson }};</script>
+{{ sheets.script() }}
 <script src="{{ static('js/leadsheets-bundle.js') }}"></script>
 {% endblock %}

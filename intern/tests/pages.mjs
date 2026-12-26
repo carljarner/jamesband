@@ -1,6 +1,6 @@
 // Every page loads without a JS error and its script runs; the library
 // search; and the view only (guest) login.
-import { fixtures, openBrowser, reporter } from './lib.mjs';
+import { fixtures, openBrowser, reporter, sleep } from './lib.mjs';
 
 const b = await openBrowser();
 const t = reporter('pages');
@@ -27,6 +27,28 @@ for (const [path, ran] of pages) {
   if (!path) continue;
   await b.go(path, 1800);
   t.check(`${path} loads and its script runs`, (await b.ev(ran)) === true);
+}
+
+// The editor copied from leadsheets.dk (scripts/sync-leadsheets.sh) fits the
+// pages it's used on: only the sheet, Transpose, Song and Links show, and the
+// gig PDF gets made.
+if (fixtures.sheet) {
+  await b.go(`/leadsheets/${fixtures.sheet}`, 1500);
+  t.check('a lead sheet is drawn, with its title', (await b.ev(`!!document.querySelector('#sheet-svg .page-title-text')`)) === true);
+  const boxes = await b.ev(`[...document.querySelectorAll('.editor-layout .eb-head-title')].filter(e => e.getClientRects().length).map(e => e.textContent).join()`);
+  t.check('a lead sheet has the Transpose, Song and Links boxes and no editing tools', boxes === 'Transpose,Song,Links', boxes);
+  t.check('no fields or save button over a lead sheet', (await b.ev(`document.querySelector('.sheet-fields').getClientRects().length`)) === 0);
+  const twice = await b.ev(`{ const ids = [...document.querySelectorAll('[id]')].map(e => e.id); ids.filter((id, i) => ids.indexOf(id) !== i).join() }`);
+  t.check("the editor's ids don't clash with the page's own", twice === '', twice);
+}
+if (gig) {
+  await b.go(`${gig}/leadsheets?mode=setlist`, 500);
+  let status = '';
+  for (let i = 0; i < 40 && !/ready|Couldn't/.test(status); i++) {
+    await sleep(500);
+    status = await b.ev(`document.getElementById('bundle-status').textContent`);
+  }
+  t.check("the gig's lead sheets become a PDF", / ready\.$/.test(status), status);
 }
 
 // Covers show at the size they're drawn, but the row keeps the full address:

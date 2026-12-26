@@ -1,18 +1,31 @@
 {% extends "base.html" %}
-{% block extra_style %}{% include "_music_fonts.html" %}{% endblock %}
+{% block extra_style %}{% include "_sheet_head.html" %}{% endblock %}
 {% block title %}{{ sheet.title }} &middot; Lead sheet{% endblock %}
 {% block container_class %}container--full{% endblock %}
 {% block content %}
 <p class="no-print"><a class="back" href="/leadsheets">&larr; Lead sheets</a></p>
 
-{% include "_leadsheet_view.html" %}
+{# leadsheets.dk's editor, which only shows, transposes and prints here
+   (canEdit below). #}
+{% include "vendor/leadsheets/editor-body.html" %}
+
+{# Moved in among the editor's boxes by leadsheet-song.js. #}
+<div id="song-box" class="edit-box link-box band-only" hidden>
+  <div class="eb-head"><span class="eb-head-title">Song</span></div>
+  <button type="button" id="sheet-repertoire" class="song-pick__button" aria-haspopup="listbox" aria-expanded="false" aria-controls="sheet-song-list" title="The song this sheet is for. Gig lead sheet PDFs use it."></button>
+  <div id="sheet-song-list" class="song-pick__list" role="listbox" aria-label="Song" hidden></div>
+  <div id="sheet-link-status" class="eb-hint link-status is-unlinked" hidden>Not connected to a song, so gig PDFs won't find it.</div>
+  <div id="sheet-repertoire-hint" class="eb-hint" hidden></div>
+</div>
 {% endblock %}
 
 {% block scripts %}
 <script>
+  window.LEADSHEET_CONFIG = { storage: 'host', canEdit: false, canDelete: false, fontType: 'woff2' };
   const initialSheet = {{ sheet|tojson }};
   const leadsheetId = {{ sheet.id|tojson }};
   const songChoicesData = {{ song_choices|tojson }};
 </script>
-<script src="{{ static('js/leadsheet-view.js') }}"></script>
+<script src="{{ static('vendor/leadsheets/leadsheet-editor.js') }}"></script>
+<script src="{{ static('js/leadsheet-song.js') }}"></script>
 {% endblock %}

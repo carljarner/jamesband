@@ -1821,7 +1821,9 @@ button.library-card__link:hover { background: none; color: inherit; }
 .link-status { margin-top: 0.35rem; }
 .link-status.is-unlinked { color: #ff9b92; }
 .link-status[hidden] { display: none; }
-.bundle-render .link-box { display: none; }
+
+/* The editor's markup has its editing tools too, which this app never shows. */
+.edit-only, .mode-box, .my-versions { display: none !important; }
 
 .editor-layout {
   display: flex;
@@ -1850,13 +1852,13 @@ button.library-card__link:hover { background: none; color: inherit; }
 }
 /* The right column (Song and Links) can be taller than a short window:
    it scrolls internally rather than leaving its bottom unreachable. */
-#right-column {
+#glyph-palette {
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
   flex-wrap: nowrap;
   width: 270px;
 }
-#right-column > * { flex-shrink: 0; }
+#glyph-palette > * { flex-shrink: 0; }
 
 /* The left column (Transpose and Print), sticky and scrolling the same way. */
 .editor-palette--left {
@@ -1967,72 +1969,15 @@ button.library-card__link:hover { background: none; color: inherit; }
 
 @media (max-width: 1000px) {
   .editor-layout { flex-direction: column; align-items: center; }
-  .editor-palette--side, #right-column { flex-direction: row; flex-wrap: wrap; width: auto; justify-content: center; }
-  .editor-palette--side, #right-column { position: static; max-height: none; overflow: visible; flex-wrap: wrap; }
+  .editor-palette--side, #glyph-palette { flex-direction: row; flex-wrap: wrap; width: auto; justify-content: center; }
+  .editor-palette--side, #glyph-palette { position: static; max-height: none; overflow: visible; flex-wrap: wrap; }
   .editor-palette--left { position: static; max-height: none; overflow: visible; width: 100%; max-width: 420px; }
   .practice-box, .link-box { width: 100%; max-width: 300px; }
   .page-column { flex: 0 0 auto; width: 100%; max-width: 100%; order: -1; }
 }
 
-/* SVG page + element styling. The page always renders as light "paper"
-   regardless of the app's dark theme, since it doubles as the print output.
-   Lettering uses MuseJazzText (the same face MuseScore's "Jazz" chord-symbol
-   style uses); notation glyphs (notes/rests/accidentals) use the companion
-   MuseJazz music font via standard SMuFL codepoints. */
-.page-bg { fill: #fbfaf6; stroke: rgba(0,0,0,0.12); stroke-width: 1; }
-.page-title-text { fill: #1a1815; font-family: 'MuseJazzText', cursive; letter-spacing: 0.01em; }
-.page-key-text { fill: #55504a; font-family: 'MuseJazzText', cursive; }
-
-.el-title-box-fill { fill: #fff; stroke: none; }
-.el-title-box-stroke { fill: none; stroke: #1a1815; stroke-width: 1.5; stroke-linecap: round; }
-.el-title-text { fill: #1a1815; font-family: 'MuseJazzText', cursive; }
-.el-chord-text { fill: #1a1815; font-family: 'MuseJazzText', cursive; }
-.el-text-text { fill: #55504a; font-family: 'MuseJazzText', cursive; }
-
-/* Bars are just barlines -- no enclosing box, no top/bottom edge. Each
-   barline is a gently bowed path (not a straight line) for a slightly
-   hand-drawn feel. */
-.el-row-divider { stroke: #1a1815; stroke-width: 1.1; fill: none; stroke-linecap: round; }
-
-.el-repeat-thick { stroke: #1a1815; stroke-width: 3; }
-.el-repeat-thin { stroke: #1a1815; stroke-width: 1; }
-.el-repeat-dot { fill: #1a1815; }
-.el-bars-ink { stroke: #1a1815; } /* rests and repeats of several bars */
-
-.el-volta-line { stroke: #1a1815; stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.el-volta-text { fill: #1a1815; font-family: 'MuseJazzText', cursive; }
-
-.el-hairpin-line { stroke: #1a1815; stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-
-.el-arrow-path { stroke: #1a1815; stroke-width: 1.5; fill: none; }
-.el-arrowhead-fill { fill: #1a1815; }
-
-.el-glyph-text { fill: #1a1815; font-family: 'MuseJazz', serif; }
-
-.el-artic-line { stroke: #1a1815; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.el-artic-dot { fill: #1a1815; }
-.el-tie { fill: #1a1815; }
-
-.el-notegroup-stem { stroke: #1a1815; stroke-width: 1.5; }
-.el-notegroup-beam { stroke: #1a1815; }
-.el-notehead-slash { stroke: #1a1815; stroke-linecap: round; }
-
-.el-tuplet-bracket { stroke: #1a1815; stroke-width: 1; fill: none; }
-.el-tuplet-number { fill: #1a1815; font-family: 'Inter', system-ui, sans-serif; font-size: 0.7em; }
-
-.el-staff-line { stroke: #1a1815; stroke-width: 1; }
-.el-ledger-line { stroke: #1a1815; stroke-width: 1; }
-.el-rhythm-barline { stroke: #1a1815; stroke-width: 1.1; }
-.el-staff-barline { stroke: #1a1815; stroke-width: 1.2; }
-.el-notestaff-clef,
-.el-notestaff-keysig,
-.el-notestaff-timesig,
-.el-notestaff-accidental,
-.el-notestaff-flag,
-.el-notehead-oval {
-  fill: #1a1815;
-  font-family: 'MuseJazz', serif;
-}
+/* What's on the sheet itself is styled by the editor's own
+   static/vendor/leadsheets/sheet.css. */
 
 /* ---------- Phones ---------- */
 @media (max-width: 700px) {
@@ -2078,7 +2023,7 @@ button.library-card__link:hover { background: none; color: inherit; }
 }
 
 /* ---------- Lead sheet viewer (phones) ---------- */
-/* body.lead-viewer (below 700px only, set by leadsheet-view.js) is the
+/* body.lead-viewer (below 700px only, set by the editor) is the
    phone layout. */
 .only-viewer { display: none; }
 body.lead-viewer .only-viewer { display: flex; }
@@ -2095,7 +2040,7 @@ body.lead-viewer .desktop-only { display: none !important; }
 /* body.lead-narrow (701-1199px): too narrow for the right column, so there's
    just the left column beside the sheet, with the links box moved to its
    top (see applyViewerMode). */
-body.lead-narrow #right-column { display: none; }
+body.lead-narrow #glyph-palette { display: none; }
 body.lead-narrow .editor-layout { flex-direction: row; flex-wrap: nowrap; align-items: flex-start; }
 body.lead-narrow .editor-palette--left { position: sticky; max-height: calc(100vh - 2rem); overflow-y: auto; width: 250px; max-width: none; }
 body.lead-narrow .practice-box, body.lead-narrow .link-box { width: 100%; max-width: none; }
@@ -2106,7 +2051,7 @@ body.lead-viewer .editor-palette--left { order: -1; width: 100%; max-width: none
 body.lead-viewer .page-column { order: 0; }
 body.lead-viewer .transpose-box { width: 100%; }
 /* The links box sits under the sheet, above the Share button. */
-body.lead-viewer #right-column { order: 1; width: 100%; max-width: none; }
+body.lead-viewer #glyph-palette { order: 1; width: 100%; max-width: none; }
 body.lead-viewer .practice-box, body.lead-viewer .link-box { width: 100%; max-width: none; }
 body.lead-viewer .practice-link { padding: 0.65rem 0.8rem; font-size: 0.95rem; }
 body.lead-viewer .tr-key { font-size: 0.95rem; }
@@ -2137,11 +2082,6 @@ body.lead-viewer .tr-acc .eb-btn { width: 40px; padding: 0; font-size: 1.1rem; }
     page-break-after: avoid;
   }
   #sheet-svg { width: 100%; height: 100%; aspect-ratio: auto; }
-  /* The on-screen page/title-box tones are a warm off-white "paper" look;
-     on paper that would just waste toner on a tinted fill, so print pure
-     white for both instead. */
-  .page-bg, .el-title-box-fill { fill: #fff; }
-  .page-bg { stroke: none; }
   @page { size: A4 portrait; margin: 0; }
 }
 
@@ -2309,6 +2249,9 @@ button.live__song.is-missing { color: var(--text-dim); }
 }
 .live__sheet { height: 100%; display: flex; align-items: center; justify-content: center; }
 .live__sheet svg { display: block; height: 100%; width: auto; max-width: 100%; }
+/* White paper on stage. The colours come with the drawn sheet, on its
+   elements, so only !important gets past them. */
+.live__sheet .page-bg, .live__sheet .el-title-box-fill { fill: #fff !important; }
 /* A lyrics page, scaled from its A4 size to the stage (see js/gig-live.js). */
 /* The box is the scaled page's size and clips to it, so lyrics columns that
    spill past the page's right side can't show up as a second page. */

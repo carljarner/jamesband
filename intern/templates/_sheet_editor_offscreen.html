@@ -1,0 +1,20 @@
+{# leadsheets.dk's editor off screen, drawing sheets for the page instead of
+   opening one: window.buildLeadSheetBundle makes a PDF of them, and
+   window.renderLeadSheetMarkup one sheet's markup. For the gig's lead-sheet
+   PDF (leadsheets_bundle.html) and live mode (gig_live.html). #}
+{% macro render_area() %}
+<div class="bundle-render" aria-hidden="true" inert>
+  {% include "vendor/leadsheets/editor-body.html" %}
+</div>
+{% endmacro %}
+
+{% macro script() %}
+<script>
+  window.LEADSHEET_BUNDLE_PAGE = true;
+  window.LEADSHEET_CONFIG = { storage: 'host', canEdit: false, canDelete: false, fontType: 'woff2' };
+  // Nothing to draw until the page asks for a sheet.
+  const initialSheet = { id: '', title: '', artist: '', key: '', elements: [] };
+  const leadsheetId = '';
+</script>
+<script src="{{ static('vendor/leadsheets/leadsheet-editor.js') }}"></script>
+{% endmacro %}

@@ -6,10 +6,14 @@ paths:
   - "intern/routes/leadsheets.py"
   - "intern/templates/leadsheets.html"
   - "intern/templates/leadsheet_view.html"
-  - "intern/templates/_leadsheet_view.html"
+  - "intern/templates/_sheet_head.html"
+  - "intern/templates/_sheet_editor_offscreen.html"
+  - "intern/templates/vendor/leadsheets/**"
+  - "intern/static/vendor/leadsheets/**"
+  - "scripts/sync-leadsheets.sh"
   - "intern/templates/_library_sections.html"
   - "intern/static/js/leadsheets.js"
-  - "intern/static/js/leadsheet-view.js"
+  - "intern/static/js/leadsheet-song.js"
   - "intern/static/js/library-search.js"
 ---
 
@@ -45,15 +49,23 @@ paths:
   (`_library_sections.html`, from `song_links.library_sections`): upcoming
   new songs grouped by gig, repertoire songs with a doc, missing ones, and
   unconnected docs. `library-search.js` filters them.
-- **Drawing**: `static/js/leadsheet-view.js` is a trimmed, read-only copy
-  of leadsheets.dk's `leadsheet-editor.js` (transpose, print, share PDF;
-  also used by the gig PDF and live mode). It is synced by hand, last in
-  `1490fcb` ("Bring the lead sheet drawing up to date with leadsheets.dk").
-  When leadsheets.dk's drawing changes, port the change; keep constants such
-  as `PAGE_W`, `PAGE_TOP_PAD` identical, or saved sheets draw differently.
-  Its own here: the fonts as WOFF2, fetched for the share PDF on phones only.
-  In both: a second draw once the music fonts are in (section boxes are
-  measured from their text). Don't ask
-  `document.fonts.check()` there: Safari answers yes while they're loading.
+- **Drawing** is leadsheets.dk's own editor, copied in unchanged by
+  `scripts/sync-leadsheets.sh` (from `../Lead Sheets`): the script and the
+  styles of what's on a sheet to `static/vendor/leadsheets/`, its markup to
+  `templates/vendor/leadsheets/`. Never edit those: change the editor in the
+  Lead Sheets repo, commit there, run the script here, run the tests, commit.
+  `VERSION` says which commit the copy is from.
+  - **The sheet page** runs it with `canEdit: false` (its Practice mode:
+    transpose, links, print, phone PDF). The editing tools are in its markup
+    too, hidden by `.edit-only, .mode-box, .my-versions` in `style.css`. The
+    layout around the sheet is styled by our `style.css` through the editor's
+    class names and ids (`.editor-layout`, `#glyph-palette`, ...), so look at
+    the page after a sync that changed its markup.
+  - **Ours**: the Song box (`leadsheet-song.js`), moved in above the editor's
+    Links box, and again whenever the editor moves that at a breakpoint.
+  - **The gig PDF and live mode** have it off screen in bundle mode
+    (`_sheet_editor_offscreen.html`), see `gig-output.md`.
+  - Our fonts are WOFF2 (`fontType: 'woff2'`), loaded by `style.css` and
+    `_sheet_head.html`. The script says so if leadsheets.dk's fonts differ.
 - The sheet page's Song picker (`song_choices`) connects a sheet by hand
   (`POST /leadsheets/{id}/link` with `{repertoire_id}`, `{new_song}` or `{}`).
