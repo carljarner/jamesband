@@ -1997,6 +1997,7 @@ button.library-card__link:hover { background: none; color: inherit; }
 .el-repeat-thick { stroke: #1a1815; stroke-width: 3; }
 .el-repeat-thin { stroke: #1a1815; stroke-width: 1; }
 .el-repeat-dot { fill: #1a1815; }
+.el-bars-ink { stroke: #1a1815; } /* rests and repeats of several bars */
 
 .el-volta-line { stroke: #1a1815; stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .el-volta-text { fill: #1a1815; font-family: 'MuseJazzText', cursive; }
